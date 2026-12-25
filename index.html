@@ -3,1077 +3,854 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Контроль отчётности — бухгалтерский аутсорсинг</title>
-<script>
-  document.write('<scr' + 'ipt src="https://' + 'cdn.jsdelivr.net' + '/npm/@supabase/supabase-js@2"></scr' + 'ipt>');
-</script>
+<title>Контроль отчётности — бухгалтер-аутсорсер</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+/* Направление: SaaS-дашборд, тёплый оранжево-коралловый акцент на светло-сером фоне */
 *, *::before, *::after { box-sizing: border-box; }
 :root {
-  --bg: #F8F9FB; --card: #FFFFFF; --line: #EAECEF; --ink: #18181B; --muted: #6B7280;
-  --o1: #F97316; --o2: #EA580C; --peach: #FFF1EB;
-  --sent-bg: #FFF3E0; --done-bg: #ECFDF5; --green: #10B981; --red: #DC2626;
-  --blue: #2563EB; --violet: #7C3AED; --amber: #D97706;
+  --bg:#F8F9FB; --card:#FFFFFF; --line:#EAECEF; --text:#18181B; --muted:#6B7280;
+  --acc:#F97316; --acc2:#EA580C; --peach:#FFF1EB; --sent:#FFF3E0; --ok:#ECFDF5; --okc:#10B981; --bad:#FEF2F2; --badc:#DC2626;
+  --blue:#2563EB; --violet:#7C3AED; --amber:#D97706; --r:15px;
 }
-html, body { margin: 0; }
-body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); font-size: 14.5px; line-height: 1.45; overflow-wrap: break-word; }
-button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
-a { color: var(--o2); }
-.num, input[type=date], .money, .kpi .val, td.nowrap { font-variant-numeric: tabular-nums; }
-svg { display: block; }
+html, body { margin:0; }
+body { font-family:Inter, system-ui, "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--text); font-size:14.5px; overflow-wrap:break-word; }
+button, input, select, textarea { font:inherit; color:inherit; }
+svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.num, input[type=number], input[type=date], .money { font-variant-numeric:tabular-nums; }
+.hidden { display:none !important; }
+small, .muted { color:var(--muted); }
+small { font-size:12px; display:block; }
 
-/* sidebar */
-.side { position: fixed; left: 0; top: 0; bottom: 0; width: 230px; background: var(--card); border-right: 1px solid var(--line); padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; z-index: 20; overflow-y: auto; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15.5px; }
-.logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--o1), var(--o2)); color: #fff; display: grid; place-items: center; flex: none; }
-.qsearch { position: relative; }
-.qsearch input { width: 100%; padding: 9px 52px 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; }
-.kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 1px 6px; }
-.nav { display: flex; flex-direction: column; gap: 4px; }
-.nav button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; background: none; border-radius: 10px; text-align: left; color: #3f3f46; font-weight: 500; }
-.nav button:hover { background: var(--bg); }
-.nav button.on { background: var(--peach); color: var(--o2); font-weight: 600; }
-.nav button.on svg { color: var(--o1); }
-.backup { margin-top: auto; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--bg); }
-.backup b { display: block; font-size: 13px; margin-bottom: 8px; }
-.backup .btn { width: 100%; margin-bottom: 6px; justify-content: center; }
+/* Боковая панель */
+#side { position:fixed; left:0; top:0; bottom:0; width:230px; background:#fff; border-right:1px solid var(--line); display:flex; flex-direction:column; padding:16px 12px; gap:14px; z-index:20; overflow-y:auto; }
+.brand { display:flex; gap:10px; align-items:center; padding:0 4px; }
+.brand b { font-size:14.5px; display:block; line-height:1.2; }
+.logo { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,var(--acc),var(--acc2)); color:#fff; display:grid; place-items:center; flex:none; }
+.logo svg { stroke:#fff; }
+.qs { position:relative; }
+.qs input { width:100%; padding:9px 52px 9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); }
+kbd { position:absolute; right:8px; top:50%; transform:translateY(-50%); font:11.5px Inter,system-ui,sans-serif; color:var(--muted); border:1px solid var(--line); border-radius:6px; padding:1px 6px; background:#fff; }
+#nav { display:flex; flex-direction:column; gap:4px; }
+#nav button { display:flex; align-items:center; gap:10px; border:0; background:none; padding:10px 12px; border-radius:10px; cursor:pointer; color:#3f3f46; text-align:left; font-weight:500; min-height:42px; }
+#nav button:hover { background:var(--bg); }
+#nav button.on { background:var(--peach); color:var(--acc2); font-weight:600; }
+#nav button.on svg { stroke:var(--acc); }
+.badge { margin-left:auto; background:var(--badc); color:#fff; border-radius:99px; font-size:11.5px; padding:1px 7px; font-weight:600; }
+.side-foot { margin-top:auto; border-top:1px solid var(--line); padding-top:12px; display:flex; flex-direction:column; gap:8px; }
+.sbline { display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); }
+.dot { width:9px; height:9px; border-radius:50%; background:#9CA3AF; flex:none; }
+.dot.saved { background:var(--okc); } .dot.sync { background:var(--acc); } .dot.error { background:var(--badc); }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
 
-/* main */
-.main { margin-left: 230px; width: calc(100% - 230px); max-width: none; min-height: 100vh; }
-.top { display: flex; align-items: center; gap: 14px; padding: 12px 28px; background: var(--card); border-bottom: 1px solid var(--line); }
-.top .gsearch { flex: 1; position: relative; max-width: 640px; }
-.top .gsearch input { width: 100%; padding: 10px 14px 10px 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
-.top .gsearch svg { position: absolute; left: 11px; top: 11px; color: var(--muted); }
-.top .date { margin-left: auto; color: var(--muted); white-space: nowrap; }
-.content { padding: 24px 28px 40px; width: 100%; max-width: none; }
-.banner { background: #FEF2F2; color: #991B1B; border-bottom: 1px solid #FECACA; padding: 10px 28px; display: none; }
-.banner.show { display: block; }
+/* Рабочая область */
+#work { margin-left:230px; width:calc(100% - 230px); max-width:none; min-width:0; }
+.top { display:flex; gap:12px; align-items:center; padding:14px 24px; background:#fff; border-bottom:1px solid var(--line); }
+.top input { flex:1; max-width:none; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--bg); }
+#today { color:var(--muted); white-space:nowrap; }
+main { padding:22px 24px 40px; width:100%; max-width:none; }
+.phead { display:flex; flex-wrap:wrap; gap:14px; justify-content:space-between; align-items:flex-end; margin-bottom:18px; }
+.phead h1 { margin:0; font-size:28px; letter-spacing:-.02em; }
+.phead p { margin:4px 0 0; color:var(--muted); }
+.acts { display:flex; flex-wrap:wrap; gap:8px; }
 
-.head { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; }
-.head h1 { margin: 0; font-size: 28px; letter-spacing: -.02em; }
-.head p { margin: 4px 0 0; color: var(--muted); }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border: 1px solid var(--line); background: #fff; border-radius: 10px; font-weight: 600; font-size: 14px; transition: background .15s, box-shadow .15s; }
-.btn:hover { background: var(--bg); }
-.btn.primary { background: linear-gradient(135deg, var(--o1), var(--o2)); color: #fff; border-color: transparent; }
-.btn.primary:hover { box-shadow: 0 4px 14px rgba(234,88,12,.35); }
-.btn.danger { color: var(--red); }
-.btn.sm { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
-.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--o1); outline-offset: 1px; }
+/* Кнопки и поля */
+.btn { border:1px solid var(--line); background:#fff; border-radius:10px; padding:9px 14px; cursor:pointer; font-weight:500; min-height:40px; transition:background-color .15s, box-shadow .15s; }
+.btn:hover { background:var(--bg); }
+.btn.pri { background:linear-gradient(135deg,var(--acc),var(--acc2)); color:#fff; border-color:transparent; font-weight:600; }
+.btn.pri:hover { box-shadow:0 4px 14px rgba(234,88,12,.35); }
+.btn.sm { padding:5px 10px; min-height:32px; font-size:13px; }
+.btn.danger { color:var(--badc); }
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px solid var(--acc); outline-offset:1px; }
+input, select, textarea { border:1px solid var(--line); border-radius:9px; padding:7px 10px; background:#fff; max-width:100%; }
+textarea { resize:vertical; width:100%; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); }
 
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 15px; }
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
-.kpi { padding: 16px; display: flex; gap: 14px; align-items: flex-start; }
-.kpi .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none; }
-.ico.o { background: #FFEDD5; color: var(--o2); } .ico.b { background: #DBEAFE; color: var(--blue); }
-.ico.v { background: #EDE9FE; color: var(--violet); } .ico.a { background: #FEF3C7; color: var(--amber); }
-.kpi .lbl { color: var(--muted); font-size: 13.5px; }
-.kpi .val { font-size: 27px; font-weight: 700; letter-spacing: -.02em; margin: 2px 0 6px; }
-.pill { display: inline-block; font-size: 12.5px; padding: 2px 10px; border-radius: 999px; background: var(--bg); color: var(--muted); font-weight: 600; }
-.pill.o { background: #FFEDD5; color: var(--o2); } .pill.g { background: #D1FAE5; color: #047857; }
-.pill.r { background: #FEE2E2; color: var(--red); } .pill.b { background: #DBEAFE; color: var(--blue); }
+/* KPI */
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; margin-bottom:18px; }
+.kpi { padding:16px; display:flex; gap:14px; }
+.kico { width:46px; height:46px; border-radius:12px; display:grid; place-items:center; flex:none; color:#fff; }
+.kico svg { width:22px; height:22px; stroke:#fff; }
+.k1 { background:var(--acc); } .k2 { background:var(--blue); } .k3 { background:var(--violet); } .k4 { background:#F59E0B; }
+.kpi .v { font-size:26px; font-weight:700; letter-spacing:-.02em; }
+.kpi .t { color:var(--muted); font-size:13px; }
+.pill { display:inline-block; margin-top:6px; padding:2px 10px; border-radius:99px; font-size:12px; background:var(--peach); color:var(--acc2); font-weight:500; }
 
-.filters { padding: 14px 16px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 12px; }
-.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.tab { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 14px; font-weight: 500; display: inline-flex; gap: 8px; align-items: center; }
-.tab .c { font-size: 12px; background: var(--bg); border-radius: 999px; padding: 0 7px; color: var(--muted); }
-.tab.on { border-color: var(--o1); background: var(--peach); color: var(--o2); font-weight: 600; }
-.tab.on .c { background: #fff; color: var(--o2); }
-.selects { display: flex; flex-wrap: wrap; gap: 8px; }
-.selects select, .field input, .field select, .field textarea, .inp { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; min-width: 0; }
+/* Фильтры */
+.filters { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.tabs, .sel { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.tab { border:1px solid var(--line); background:#fff; border-radius:99px; padding:7px 14px; cursor:pointer; display:flex; gap:8px; align-items:center; min-height:38px; }
+.tab.on { border-color:var(--acc); background:var(--peach); color:var(--acc2); font-weight:600; }
+.tab i { font-style:normal; font-size:12px; background:#F3F4F6; border-radius:99px; padding:0 8px; color:var(--muted); }
+.tab.on i { background:#fff; color:var(--acc2); }
 
-.tablecard { overflow: hidden; }
-.tscroll { overflow-x: auto; width: 100%; }
-table.t { width: 100%; table-layout: auto; border-collapse: collapse; min-width: 1380px; font-size: 14.5px; }
-.t th { text-align: left; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--line); background: #FBFBFC; white-space: nowrap; }
-.t td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.t tr:last-child td { border-bottom: 0; }
-.t tr.sent td { background: var(--sent-bg); }
-.t tr.done td { background: var(--done-bg); }
-.t tr.sent td:first-child { box-shadow: inset 3px 0 0 var(--o1); }
-.t tr.done td:first-child { box-shadow: inset 3px 0 0 var(--green); }
-.t .cm { min-width: 240px; width: 20%; }
-.t textarea.cmt { width: 100%; min-height: 54px; resize: vertical; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.85); overflow: hidden; }
-.cl a { font-weight: 600; color: var(--ink); text-decoration: none; cursor: pointer; }
-.cl a:hover { color: var(--o2); }
-.sub { color: var(--muted); font-size: 12.5px; display: block; }
-.hint { color: #92400E; font-size: 12.5px; display: block; margin-top: 3px; }
-.tag { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; font-weight: 600; margin: 3px 4px 0 0; }
-.tag.mv { background: #FEF3C7; color: #92400E; } .tag.mn { background: #E0E7FF; color: #3730A3; }
-.tag.c0 { background: #DBEAFE; color: #1D4ED8; } .tag.c1 { background: #EDE9FE; color: #6D28D9; }
-.tag.c2 { background: #FFEDD5; color: #C2410C; } .tag.c3 { background: #D1FAE5; color: #047857; }
-.over { color: var(--red); font-weight: 700; }
-.moneyfield { display: flex; align-items: center; gap: 6px; }
-.moneyfield input { width: 118px; text-align: right; padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.9); }
-.moneyfield span { color: var(--muted); }
-.paybtn { margin-top: 6px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 9px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.paybtn.on { background: #D1FAE5; border-color: #6EE7B7; color: #047857; }
-.split { margin-top: 8px; border: 1px dashed #FDBA74; border-radius: 10px; padding: 8px; background: rgba(255,255,255,.7); display: grid; gap: 6px; }
-.split .ln { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; font-size: 13.5px; }
-.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-.seg button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 9px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.seg button.on.w { background: #fff; border-color: #9CA3AF; color: var(--ink); }
-.seg button.on.s { background: #FFEDD5; border-color: var(--o1); color: var(--o2); }
-.seg button.on.d { background: #D1FAE5; border-color: var(--green); color: #047857; }
-.match { font-size: 12.5px; font-weight: 600; margin-top: 4px; display: block; }
-.match.ok { color: #047857; } .match.bad { color: var(--red); }
-.empty { padding: 40px; text-align: center; color: var(--muted); }
+/* Таблицы */
+.twrap { overflow-x:auto; width:100%; }
+table { width:100%; table-layout:auto; border-collapse:collapse; font-size:14.5px; }
+th { font-size:12.5px; text-align:left; color:var(--muted); font-weight:600; padding:12px 14px; border-bottom:1px solid var(--line); background:#FBFBFC; white-space:nowrap; text-transform:uppercase; letter-spacing:.03em; }
+td { padding:12px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+tr.st-sent td { background:var(--sent); } tr.st-sent td:first-child { border-left:3px solid var(--acc); }
+tr.st-accepted td { background:var(--ok); } tr.st-accepted td:first-child { border-left:3px solid var(--okc); }
+tr.st-work td:first-child { border-left:3px solid transparent; }
+tr.warn td { background:var(--sent); } tr.over td { background:var(--bad); }
+td.cmt, th.cmt { min-width:240px; width:20%; }
+td.cmt textarea { min-height:56px; overflow:hidden; }
+.lnk { background:none; border:0; padding:0; color:var(--text); font-weight:600; cursor:pointer; text-align:left; text-decoration:underline; text-decoration-color:#d4d4d8; }
+.tag { display:inline-block; font-size:11.5px; padding:1px 8px; border-radius:99px; background:#F3F4F6; color:var(--muted); margin-top:3px; }
+.tag.mv { background:#EFF6FF; color:var(--blue); } .tag.man { background:#F5F3FF; color:var(--violet); }
+.type { font-size:12.5px; color:var(--muted); }
+.stbtns { display:flex; flex-direction:column; gap:4px; min-width:112px; }
+.stbtns .btn { padding:4px 10px; min-height:30px; font-size:13px; text-align:left; }
+.stbtns .btn.on-sent { background:var(--acc); color:#fff; border-color:var(--acc); }
+.stbtns .btn.on-accepted { background:var(--okc); color:#fff; border-color:var(--okc); }
+.stbtns .btn.on-work { background:#F3F4F6; font-weight:600; }
+.amt { width:130px; }
+.base { width:140px; }
+.payb { margin-top:6px; display:block; }
+.payb.sent { background:var(--ok); border-color:var(--okc); color:#047857; }
+.parts { margin-top:8px; border:1px dashed #d4d4d8; border-radius:10px; padding:6px 8px; display:flex; flex-direction:column; gap:6px; background:#fff; }
+.part { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; font-size:13px; }
+.bank { display:flex; flex-direction:column; gap:5px; min-width:130px; }
+.bank .btn { padding:3px 10px; min-height:28px; font-size:12.5px; }
+.bank .btn.on-l { background:#DBEAFE; border-color:var(--blue); color:#1D4ED8; }
+.bank .btn.on-c { background:var(--ok); border-color:var(--okc); color:#047857; }
+.good { color:#047857; font-size:12px; font-weight:600; display:block; margin-top:3px; }
+.badx { color:var(--badc); font-size:12px; font-weight:600; display:block; margin-top:3px; }
+.hint { color:var(--amber); font-size:12px; display:block; margin-top:3px; }
+.empty { padding:40px; text-align:center; color:var(--muted); }
 
-/* clients / periods / calendar */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-.ccard { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-.ccard h3 { margin: 0; font-size: 16.5px; }
-.chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.chip { font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; color: #3f3f46; }
-.chip.o { background: var(--peach); border-color: #FED7AA; color: var(--o2); }
-.panel { padding: 18px; margin-bottom: 16px; }
-.panel h2 { margin: 0 0 6px; font-size: 18px; }
-.panel p { margin: 0 0 12px; color: var(--muted); }
-.plist { display: flex; flex-wrap: wrap; gap: 10px; }
-.pitem { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: #fff; }
-.pitem.on { border-color: var(--o1); background: var(--peach); }
-.simple { width: 100%; border-collapse: collapse; }
-.simple th, .simple td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: middle; }
-.simple th { font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-textarea.big { width: 100%; min-height: 120px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
-.note { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; padding: 10px 12px; color: #78350F; margin-bottom: 12px; }
+/* Клиенты, ЕНС, формы */
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); gap:14px; }
+.cl { padding:16px; cursor:pointer; display:flex; flex-direction:column; gap:6px; transition:box-shadow .15s, transform .15s; }
+.cl:hover { box-shadow:0 6px 20px rgba(0,0,0,.07); transform:translateY(-2px); }
+.chead { padding:18px; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:14px; justify-content:space-between; align-items:flex-start; }
+.chead h2 { margin:0 0 4px; }
+.info { background:#EFF6FF; color:#1E40AF; border-radius:10px; padding:8px 12px; font-size:13px; margin-bottom:12px; }
+.ensform { padding:16px; margin-bottom:14px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:12px; align-items:start; }
+.ensform label, .fld label { display:block; font-size:12.5px; color:var(--muted); margin-bottom:4px; font-weight:500; }
+.ensform input, .fld input, .fld select, .fld textarea { width:100%; }
+tr.pos td { background:#ECFDF5; } tr.neg td { background:var(--bad); } tr.zero td { background:#F3F4F6; }
+.sal { font-weight:700; } .sal.pos { color:#047857; } .sal.neg { color:var(--badc); }
+.sec { padding:16px; margin-bottom:14px; }
+.sec h3 { margin:0 0 10px; }
+.flex { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.fgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:12px; }
+.chk { display:flex; align-items:center; gap:8px; padding:6px 0; }
+.chk input { width:auto; }
 
-/* modal */
-.overlay { position: fixed; inset: 0; background: rgba(24,24,27,.45); display: none; align-items: flex-start; justify-content: center; padding: 4vh 14px; z-index: 50; overflow-y: auto; }
-.overlay.show { display: flex; }
-.modal { background: #fff; border-radius: 16px; width: 100%; max-width: 620px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
-.modal h2 { margin: 0 0 14px; }
-.fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.field.full { grid-column: 1 / -1; }
-.field label { font-size: 13px; color: var(--muted); font-weight: 600; }
-.field input, .field select, .field textarea { width: 100%; }
-.checks { display: grid; gap: 8px; grid-column: 1 / -1; }
-.checks label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
-.mfoot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-.err { color: var(--red); font-size: 13px; grid-column: 1 / -1; }
-.toast { position: fixed; bottom: 20px; right: 20px; background: #18181B; color: #fff; padding: 10px 16px; border-radius: 10px; display: none; z-index: 60; }
-.toast.show { display: block; }
+/* Модалки */
+.modal { position:fixed; inset:0; background:rgba(24,24,27,.45); z-index:50; display:flex; align-items:flex-start; justify-content:center; padding:5vh 12px; overflow-y:auto; }
+.mbox { background:#fff; border-radius:16px; width:100%; max-width:680px; padding:22px; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+.mbox h2 { margin:0 0 14px; }
+.mfoot { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:16px; }
+#toast { position:fixed; right:18px; bottom:18px; z-index:60; display:flex; flex-direction:column; gap:8px; }
+#toast div { background:#18181B; color:#fff; padding:10px 14px; border-radius:10px; max-width:340px; }
 
-@media (max-width: 1200px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 860px) {
-  .side { position: static; width: 100%; border-right: 0; border-bottom: 1px solid var(--line); }
-  .nav { flex-direction: row; flex-wrap: wrap; }
-  .main { margin-left: 0; width: 100%; }
-  .top, .content, .banner { padding-left: 14px; padding-right: 14px; }
-  .kpis { grid-template-columns: 1fr; }
-  .fgrid { grid-template-columns: 1fr; }
-  .top .date { display: none; }
+@media (max-width: 900px) {
+  #side { position:static; width:100%; border-right:0; border-bottom:1px solid var(--line); }
+  #nav { flex-direction:row; flex-wrap:wrap; }
+  #work { margin-left:0; width:100%; }
+  .top, main { padding-left:12px; padding-right:12px; }
 }
-@media print { .side, .top, .actions, .filters { display: none; } .main { margin: 0; width: 100%; } }
 </style>
 </head>
 <body>
-<aside class="side">
-  <div class="brand"><div class="logo" id="logoIc"></div><div>Контроль<br>отчётности</div></div>
-  <div class="qsearch"><input id="qs" type="text" placeholder="Быстрый поиск" readonly aria-label="Быстрый поиск"><span class="kbd">Ctrl K</span></div>
-  <nav class="nav" id="nav"></nav>
-  <div class="backup">
-    <b>Резервная копия</b>
-    <button class="btn sm" id="bkExport" type="button">Экспорт JSON</button>
-    <button class="btn sm" id="bkImport" type="button">Импорт JSON</button>
-    <input type="file" id="bkFile" accept="application/json,.json" hidden>
+<aside id="side">
+  <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></div><div><b>Контроль отчётности</b><small>рабочее место бухгалтера</small></div></div>
+  <div class="qs"><input id="qs" placeholder="Быстрый поиск" aria-label="Быстрый поиск"><kbd>Ctrl K</kbd></div>
+  <nav id="nav"></nav>
+  <div class="side-foot">
+    <div class="sbline"><span class="dot" id="sbDot"></span><span id="sbText">Локально</span></div>
+    <button class="btn sm" data-act="sbModal">Supabase: вход / настройки</button>
+    <div class="row2"><button class="btn sm" data-act="expJson">Экспорт JSON</button><button class="btn sm" data-act="impJson">Импорт JSON</button></div>
   </div>
 </aside>
-<main class="main">
-  <div class="banner" id="banner">Браузер не даёт сохранять данные в localStorage (приватный режим или переполнение). Изменения живут только до закрытия вкладки — сделайте экспорт JSON.</div>
-  <header class="top">
-    <div class="gsearch"><span id="gsIc"></span><input id="gs" type="search" placeholder="Поиск по клиенту, ИНН, названию отчёта" aria-label="Глобальный поиск"></div>
-    <div class="date num" id="today"></div>
-    <button class="btn" type="button" data-top="addperiod">Добавить период</button>
-  </header>
-  <div class="content" id="view"></div>
-</main>
-<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
-<div class="toast" id="toast"></div>
+<div id="work">
+  <header class="top"><input id="gs" placeholder="Поиск по клиенту, ИНН, названию отчёта" aria-label="Глобальный поиск"><span id="today"></span><button class="btn" data-act="addPeriod">Добавить период</button></header>
+  <main id="main"></main>
+</div>
+<div id="modal" class="modal hidden"></div>
+<div id="toast"></div>
+<input type="file" id="imp" accept="application/json,.json" hidden>
 <script>
 'use strict';
-
-const SUPABASE_URL = 'https://fnhtxgfdxodesllqjqml.supabase.co';
+/* ===== Константы и настройки Supabase ===== */
+const SUPABASE_REF = 'fnhtxgfdxodesllqjqml';
+const SUPABASE_URL = 'https://' + SUPABASE_REF + '.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_hUyM0jmlRocGCpTwjVQijg_BaPBfkHK';
+const LS_KEY = 'reporting_control_state_v3';
+const LS_SB = 'reporting_control_supabase';
+const LS_SNOOZE = 'reporting_control_ecp_snooze';
 
-if (SUPABASE_KEY.startsWith('sb_secret_')) {
-  throw new Error('Секретный ключ Supabase нельзя использовать в браузере.');
-}
-
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-let syncTimer = null;
-
-async function signInSupabase(email, password) {
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) throw error;
-  return data.user;
-}
-
-async function signOutSupabase() {
-  const { error } = await sb.auth.signOut();
-  if (error) throw error;
-}
-
-async function loadStateFromSupabase() {
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return null;
-
-  const { data, error } = await sb
-    .from('reporting_state')
-    .select('payload, updated_at')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  if (error) throw error;
-  return data;
-}
-
-function scheduleSupabaseSave(getStateFn) {
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(async () => {
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) return;
-
-    const payload = getStateFn();
-    const { error } = await sb
-      .from('reporting_state')
-      .upsert(
-        {
-          user_id: user.id,
-          payload,
-          updated_at: new Date().toISOString()
-        },
-        { onConflict: 'user_id' }
-      );
-
-    if (error) console.error('Ошибка сохранения в Supabase:', error.message);
-  }, 700);
-}
-
-/* ===================== Константы ===================== */
-const STORAGE_KEY = 'reporting_control_v2';
-const CATS = ['Налоговая отчетность', 'Зарплатная отчетность', 'Уведомления', 'Начисление зарплаты и авансов'];
-const SNOS = ['ОСНО', 'УСН 6%', 'УСН 15%', 'УСН 6% + НДС 5%', 'УСН 6% + НДС 22%', 'УСН 15% + НДС 5%', 'УСН 15% + НДС 22%', 'ПСН', 'УСН 6% + ПСН', 'АУСН 8%', 'АУСН 20%'];
-const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
-const QLABEL = ['1 квартал', 'полугодие', '9 месяцев', 'год'];
-const PRESET_REPORTS = ['Декларация по НДС', 'Декларация по налогу на прибыль', 'Декларация по УСН', '6-НДФЛ', 'РСВ', 'ЕФС-1', 'Персонифицированные сведения', 'Уведомление ЕНП'];
-const CAT_CLASS = { 'Налоговая отчетность': 'c0', 'Зарплатная отчетность': 'c1', 'Уведомления': 'c2', 'Начисление зарплаты и авансов': 'c3' };
-const STATUS_LABEL = { work: 'В работе', sent: 'Отправлено', done: 'Принято' };
-const FIXED_DEFAULT = { 2026: 5739000, 2027: 6115400 }; // в копейках
-
-/* ===================== Иконки ===================== */
-const ICONS = {
-  logo: 'M4 19V9l8-5 8 5v10M9 19v-6h6v6',
-  summary: 'M4 5h16M4 12h16M4 19h10',
-  users: 'M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 19v-1a3 3 0 0 0-2.5-3',
-  cal: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4',
-  clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2',
-  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20 20l-4-4',
-  list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
-  ruble: 'M8 20V5h5a3.5 3.5 0 0 1 0 7H8M6 15h8',
-  send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z',
-  check: 'M5 12l5 5 9-10'
+const TAX = 'Налоговая отчетность', PAYR = 'Зарплатная отчетность', NTF = 'Уведомления', SAL = 'Начисление зарплаты и авансов';
+const TYPES = ['Все', TAX, PAYR, NTF, SAL];
+const SNOS = ['ОСНО','УСН 6%','УСН 15%','УСН 6% + НДС 5%','УСН 6% + НДС 22%','УСН 15% + НДС 5%','УСН 15% + НДС 22%','ПСН','УСН 6% + ПСН','АУСН 8%','АУСН 20%'];
+const MONTHS = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MONTHS_G = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const PL = ['1 квартал','полугодие','9 месяцев','год'];
+const IC = {
+  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+  key:'M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4',
+  clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
+  cal:'M3 4h18v18H3zM16 2v4M8 2v4M3 10h18',
+  list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  rub:'M9 20V4h5a4 4 0 0 1 0 8H6m3 4h6',
+  send:'M22 2L11 13M22 2l-7 20-4-9-9-4z',
+  check:'M20 6L9 17l-5-5'
 };
-function ic(name, size) {
-  const s = size || 20;
-  return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>';
-}
+const ic = name => '<svg viewBox="0 0 24 24"><path d="' + IC[name] + '"/></svg>';
 
-/* ===================== Утилиты ===================== */
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
-  });
-}
-function norm(s) { return String(s || '').toLowerCase().replace(/ё/g, 'е'); }
-function pad(n) { return String(n).padStart(2, '0'); }
-/** ISO-дата из y, m, d. Переполнение месяцев и дней нормализуется (d = 0 — последний день предыдущего месяца). */
-function iso(y, m, d) { return new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10); }
-function fmtDate(s) { return s ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4) : ''; }
-function parseDateInput(s) {
-  s = String(s).trim();
-  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (m) return s;
-  m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
-  return m ? iso(+m[3], +m[2], +m[1]) : null;
-}
-function dow(s) { return new Date(s + 'T00:00:00Z').getUTCDay(); }
-function addDays(s, n) { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
-const DOW_NAMES = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
-function localToday() { const d = new Date(); return iso(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
-const TODAY = localToday();
-function fmtMoney(kop) {
-  return ((kop || 0) / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00A0₽';
-}
-function fmtInput(kop) { return kop === undefined || kop === null ? '' : (kop / 100).toFixed(2).replace('.', ','); }
-function parseMoney(v) {
-  const n = Number(String(v).replace(/\s/g, '').replace(',', '.'));
-  return isFinite(n) ? Math.round(n * 100) : 0;
-}
-function uid() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-function pkey(p) { return p.y + 'Q' + p.q; }
-function plabel(p) { return p.q + ' квартал ' + p.y; }
-function sortPeriods() { state.periods.sort(function (a, b) { return a.y - b.y || a.q - b.q; }); }
+/* ===== Утилиты ===== */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const iso = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()); };
+const parse = s => s.split('-').map(Number);
+const fmtDate = s => s ? s.split('-').reverse().join('.') : '';
+const money = n => (Number(n) || 0).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2}) + '\u00A0₽';
+const todayIso = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const round2 = n => Math.round(n * 100) / 100;
+const dayNum = s => { const [y, m, d] = parse(s); return Date.UTC(y, m - 1, d) / 864e5; };
 
-/* ===================== Хранилище ===================== */
-let storageOk = true;
-let memoryStore = null;
-
-function defaultState() {
-  return {
-    version: 2,
-    clients: [],
-    periods: [{ y: 2026, q: 4 }, { y: 2027, q: 1 }, { y: 2027, q: 2 }, { y: 2027, q: 3 }, { y: 2027, q: 4 }],
-    rows: {},      // состояние строк: суммы, базы, статусы, комментарии
-    rowDue: {},    // индивидуальные сроки строк
-    ref: {},       // правки справочника сроков: "2027Q2|vat" -> дата
-    fixed: Object.assign({}, FIXED_DEFAULT), // годовые взносы ИП, копейки
-    holidays: []   // дополнительные нерабочие дни
-  };
-}
-function normalizeState(raw) {
-  const d = defaultState();
-  if (!raw || typeof raw !== 'object') return d;
-  ['clients', 'periods', 'holidays'].forEach(function (k) { if (Array.isArray(raw[k])) d[k] = raw[k]; });
-  ['rows', 'rowDue', 'ref', 'fixed'].forEach(function (k) { if (raw[k] && typeof raw[k] === 'object') d[k] = raw[k]; });
-  sortPeriods.call(null);
-  return d;
-}
-function loadState() {
-  try {
-    const txt = window.localStorage.getItem(STORAGE_KEY);
-    if (txt) return normalizeState(JSON.parse(txt));
-  } catch (e) {
-    console.warn('Не удалось прочитать localStorage:', e);
-    storageOk = false;
-  }
-  return defaultState();
-}
-function saveState() {
-  const txt = JSON.stringify(state);
-  try {
-    window.localStorage.setItem(STORAGE_KEY, txt);
-    storageOk = true;
-  } catch (e) {
-    console.warn('Не удалось записать localStorage:', e);
-    storageOk = false;
-    memoryStore = txt;
-  }
-  document.getElementById('banner').classList.toggle('show', !storageOk);
-}
-let state = loadState();
-sortPeriods();
-const ui = {
-  view: 'summary', clientId: null, search: '',
-  f: { cat: 'Все', period: '2026Q4', sno: 'Все СНО', report: 'Все', status: 'all', client: 'all', sort: 'asc' },
-  cf: { cat: 'Все', period: '2026Q4', sno: 'Все СНО', report: 'Все', status: 'all', client: 'all', sort: 'asc' }
-};
-
-/* ===================== Производственный календарь ===================== */
-const holidayCache = {};
-function builtinHolidays(y) {
-  if (holidayCache[y]) return holidayCache[y];
+/* ===== Производственный календарь ===== */
+const holCache = {};
+function holidays(y) {
+  if (holCache[y]) return holCache[y];
   const set = new Set();
-  for (let d = 1; d <= 8; d++) set.add(iso(y, 1, d)); // новогодние каникулы
-  [[2, 23], [3, 8], [5, 1], [5, 9], [6, 12], [11, 4]].forEach(function (md) {
-    const day = iso(y, md[0], md[1]);
-    set.add(day);
-    // праздник в выходной переносится на ближайший будний день
-    if (dow(day) === 0 || dow(day) === 6) {
-      let nx = day;
-      do { nx = addDays(nx, 1); } while (dow(nx) === 0 || dow(nx) === 6 || set.has(nx));
-      set.add(nx);
-    }
+  [[1,1],[1,2],[1,3],[1,4],[1,5],[1,6],[1,7],[1,8],[2,23],[3,8],[5,1],[5,9],[6,12],[11,4]].forEach(([m, d]) => {
+    const s = iso(y, m, d); set.add(s);
+    const wd = new Date(s + 'T00:00:00Z').getUTCDay();
+    if (m > 1 && (wd === 0 || wd === 6)) set.add(iso(y, m, d + (wd === 6 ? 2 : 1)));
   });
-  if (y === 2026) { set.add('2026-01-09'); set.add('2026-12-31'); } // известные переносы 2026
-  holidayCache[y] = set;
-  return set;
+  holCache[y] = set; return set;
 }
 function isOff(s) {
-  const w = dow(s);
-  return w === 0 || w === 6 || builtinHolidays(+s.slice(0, 4)).has(s) || state.holidays.indexOf(s) >= 0;
+  if (state.cal.extraWorkdays.includes(s)) return false;
+  if (state.cal.extraHolidays.includes(s)) return true;
+  const wd = new Date(s + 'T00:00:00Z').getUTCDay();
+  return wd === 0 || wd === 6 || holidays(parse(s)[0]).has(s);
 }
-function nextWork(s) { let x = s; for (let i = 0; i < 15 && isOff(x); i++) x = addDays(x, 1); return x; }
-function prevWork(s) { let x = s; for (let i = 0; i < 15 && isOff(x); i++) x = addDays(x, -1); return x; }
+function shiftDate(s) { let g = 0; while (isOff(s) && g++ < 20) { const [y, m, d] = parse(s); s = iso(y, m, d + 1); } return s; }
+function lastWorkdayOfYear(y) { let s = iso(y, 12, 31), g = 0; while (isOff(s) && g++ < 20) { const [yy, m, d] = parse(s); s = iso(yy, m, d - 1); } return s; }
 
-/* ===================== Налоговые признаки ===================== */
-function parseSno(s) {
-  return { osno: s === 'ОСНО', usn: s.indexOf('УСН') >= 0, psn: s.indexOf('ПСН') >= 0, ausn: s.indexOf('АУСН') === 0, vat: s === 'ОСНО' || s.indexOf('НДС') >= 0 };
+/* ===== Состояние и сохранение ===== */
+function defState() {
+  return { v:3, clients:[], periods:[{y:2026,q:4},{y:2027,q:1},{y:2027,q:2},{y:2027,q:3},{y:2027,q:4}], data:{}, custom:[], ens:{},
+    cal:{ fees:{2026:57390, 2027:61154}, overrides:{}, extraHolidays:[], extraWorkdays:[] }, updatedAt:0 };
 }
-function fixedQuarter(y) { return state.fixed[y] ? Math.round(state.fixed[y] / 4) : null; }
-function rowState(key) { return state.rows[key] || {}; }
-function patchRow(key, patch) { state.rows[key] = Object.assign({}, state.rows[key] || {}, patch); }
+function normalize(p) {
+  const d = defState(); if (!p || typeof p !== 'object') return d;
+  const s = Object.assign(d, p);
+  s.cal = Object.assign(defState().cal, p.cal || {});
+  ['clients','periods','custom'].forEach(k => { if (!Array.isArray(s[k])) s[k] = d[k]; });
+  ['data','ens'].forEach(k => { if (!s[k] || typeof s[k] !== 'object') s[k] = {}; });
+  return s;
+}
+let memStore = null;
+function loadLocal() {
+  try { const raw = localStorage.getItem(LS_KEY); return raw ? normalize(JSON.parse(raw)) : defState(); }
+  catch (e) { console.warn('localStorage недоступен', e); setTimeout(() => toast('localStorage недоступен: данные живут только до закрытия вкладки'), 500); return defState(); }
+}
+let state = loadLocal();
+let pushTimer = null;
+function save(skipStamp) {
+  if (!skipStamp) state.updatedAt = Date.now();
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  catch (e) { memStore = state; toast('Не удалось сохранить в localStorage: ' + e.message); }
+  if (sb && sbUser && !skipStamp) { setStatus('sync'); clearTimeout(pushTimer); pushTimer = setTimeout(pushCloud, 700); }
+}
+function toast(msg) {
+  const box = $('#toast'), el = document.createElement('div'); el.textContent = msg; box.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
 
-/** Основная функция: формирует список обязательных строк клиента за период. */
-function genRows(c, p) {
-  const out = [];
-  const pk = pkey(p), y = p.y, q = p.q;
-  const t = parseSno(c.sno);
-  const isOoo = c.form === 'ООО';
-  const qm = [(q - 1) * 3 + 1, (q - 1) * 3 + 2, (q - 1) * 3 + 3];
+/* ===== Генерация задач ===== */
+const groupOf = n => n.replace(new RegExp(' за (' + MONTHS.join('|') + ')$'), '').replace(/\s*\(.*$/, '').replace(/ за \d{4} год$/, '');
 
-  function add(code, name, g, cat, raw, o) {
-    o = o || {};
-    const adj = o.noAdj ? raw : nextWork(raw);
-    const ref = pk + '|' + code;
-    const key = c.id + '|' + pk + '|' + code;
-    let due = adj, manual = false;
-    if (state.rowDue[key]) { due = state.rowDue[key]; manual = true; }
-    else if (state.ref[ref]) { due = state.ref[ref]; manual = true; }
-    out.push(Object.assign({ key: key, ref: ref, code: code, name: name, g: g, cat: cat, raw: raw, adj: adj, due: due, manual: manual, moved: !o.noAdj && raw !== adj, client: c, p: p }, o));
-  }
-  const N = 'Налоговая отчетность', Z = 'Зарплатная отчетность', U = 'Уведомления', S = 'Начисление зарплаты и авансов';
+function genTasks(c, y, q) {
+  const out = [], m3 = q * 3, ms = [m3 - 2, m3 - 1, m3];
+  const add = (code, name, type, m, d, o, yy) => out.push(Object.assign({ code, name, type, raw: iso(yy || y, m, d), pay:false, base:false }, o || {}));
+  const sno = c.sno, ip = c.form === 'ИП', ooo = !ip;
+  const hasVat = sno === 'ОСНО' || /НДС/.test(sno), usn = /^УСН/.test(sno), psn = /ПСН/.test(sno), ausn = /^АУСН/.test(sno);
+  const lab = PL[q - 1];
 
-  /* --- Налоговая отчетность --- */
-  if (t.vat) add('vat', 'Декларация по НДС', 'Декларация по НДС', N, iso(y, q * 3 + 1, 25), { pay: true, base: true, split: true });
-  if (t.osno && isOoo) {
-    add('profit', 'Декларация по налогу на прибыль (' + QLABEL[q - 1] + ')', 'Декларация по налогу на прибыль', N,
-      q === 4 ? iso(y + 1, 3, 25) : iso(y, q * 3 + 1, 28), { pay: true, base: true, profit: true });
+  if (hasVat) add('vat', 'Декларация по НДС (' + q + ' квартал)', TAX, m3 + 1, 25, { pay:true, base:true, vat:true });
+  if (sno === 'ОСНО' && ooo) {
+    if (q < 4) add('profit', 'Декларация по налогу на прибыль (' + lab + ')', TAX, m3 + 1, 28, { pay:true, base:true, profit:true });
+    else add('profit', 'Декларация по налогу на прибыль (год)', TAX, 3, 28, { pay:true, base:true, profit:true }, y + 1);
   }
-  if (t.osno && !isOoo && q === 4) add('ndfl3', 'Декларация 3-НДФЛ (за ' + y + ' год)', 'Декларация 3-НДФЛ', N, iso(y + 1, 4, 30), { pay: true, base: true });
-  if (t.usn && q === 4) add('usn-decl', 'Декларация по УСН (за ' + y + ' год)', 'Декларация по УСН', N, iso(y + 1, isOoo ? 3 : 4, 25), { base: true });
-  if (isOoo && q === 4) add('buh', 'Бухгалтерская отчетность (за ' + y + ' год)', 'Бухгалтерская отчетность', N, iso(y + 1, 3, 31));
-  if (t.ausn) add('ausn', 'Сверка налога в ЛК АУСН (за ' + q + ' кв.)', 'Сверка налога в ЛК АУСН', N, iso(y, q * 3 + 1, 25), { pay: true });
-  if (c.form === 'ИП') {
-    const hint = fixedQuarter(y) === null ? 'Укажите годовую сумму за ' + y + ' в «Календаре сроков»' :
-      (q === 4 ? 'Крайний срок за ' + y + ' год — 28.12.' + y + '; 1% с дохода свыше 300 000 ₽ — до 01.07.' + (y + 1) : '');
-    add('fixed', 'Фиксированные страховые взносы ИП (за ' + q + ' квартал)', 'Фиксированные взносы ИП', N,
-      q === 4 ? iso(y, 12, 28) : iso(y, q * 3 + 1, 28), { pay: true, fixed: true, hint: hint });
+  if (sno === 'ОСНО' && ip && q === 4) add('ndfl3', 'Декларация 3-НДФЛ (за год)', TAX, 4, 30, { pay:true, base:true }, y + 1);
+  if (usn && !(/^УСН 6% \+ ПСН$/.test(sno) && false)) {
+    if (q === 4) add('usn', 'Декларация по УСН (за год)', TAX, ip ? 4 : 3, ip ? 25 : 28, { pay:true, base:true }, y + 1);
+    else add('usnN', 'Уведомление об исчисленных суммах по УСН (' + lab + ')', NTF, m3 + 1, 25, { pay:true, base:true });
   }
-  if (c.patentPeriod === pk) {
-    add('patent-app', 'Заявление на получение патента', 'Заявление на патент', N, c.patentDue || TODAY,
-      { pay: true, dueEdit: true, noAdj: true, hint: 'Подаётся не позднее чем за 10 рабочих дней до начала действия патента' });
+  if (ooo && q === 4) add('buh', 'Бухгалтерская отчетность (за год)', TAX, 3, 31, {}, y + 1);
+  if (ausn) add('ausn', 'Сверка налога в ЛК АУСН (' + q + ' квартал)', TAX, m3 + 1, 25, { pay:true, base:true });
+  if (ip) {
+    if (q < 4) add('fix', 'Фиксированные страховые взносы ИП (за ' + q + ' квартал)', TAX, m3 + 1, 28, { pay:true, fixed:true });
+    else add('fix', 'Фиксированные страховые взносы ИП (за 4 квартал)', TAX, 12, 28, { pay:true, fixed:true });
   }
+  if (psn) add('psn', 'Уведомление об уменьшении налога по ПСН (' + q + ' квартал)', NTF, m3 + 1, 20, { editDue:true });
 
-  /* --- Имущественные налоги (только ООО) --- */
-  if (isOoo) {
-    const items = [];
-    if (c.transport) items.push(['tr', 'транспортному налогу', 'транспортный налог']);
-    if (c.land) items.push(['land', 'земельному налогу', 'земельный налог']);
-    const avg = c.property && (c.propMode === 'avg' || c.propMode === 'both');
-    const cad = c.property && (c.propMode !== 'avg');
-    if (y <= 2026) {
-      if (q === 4) {
-        if (c.property) items.push(['prop', 'налогу на имущество', 'налог на имущество']);
-        items.forEach(function (it) {
-          add('n-' + it[0], 'Уведомление ЕНП по ' + it[1] + ' (за ' + y + ' год)', 'Уведомление ЕНП', U, iso(y + 1, 2, 25), { pay: true, hint: 'Уплата — до 01.03.' + (y + 1) });
-        });
-        if (avg) add('prop-decl', 'Декларация по налогу на имущество организаций (за ' + y + ' год)', 'Декларация по налогу на имущество', N, iso(y + 1, 2, 25));
-      }
-    } else {
-      // с 2027 года уведомления по транспорту, земле и кадастровому имуществу отменены
-      const ctl = items.slice();
-      if (cad) ctl.push(['propcad', '', 'налог на имущество (кадастровая стоимость)']);
-      ctl.forEach(function (it) {
-        add('ctl-' + it[0], 'Контроль сообщения ФНС и уплаты ' + (q === 4 ? 'налога' : 'аванса') + ': ' + it[2], 'Имущественные налоги (контроль)', N,
-          q === 4 ? iso(y + 1, 3, 28) : iso(y, q * 3 + 2, 28), { pay: true });
-      });
+  if (c.staff && !ausn) {
+    ms.forEach(m => {
+      add('ndfla' + m, 'Уведомление по НДФЛ (1–22 ' + MONTHS_G[m - 1] + ')', NTF, m, 25);
+      if (m < 12) add('ndflb' + m, 'Уведомление по НДФЛ (23–' + parse(iso(y, m + 1, 0))[2] + ' ' + MONTHS_G[m - 1] + ')', NTF, m + 1, 3);
+      else out.push({ code:'ndflb12', name:'Уведомление по НДФЛ (23–31 декабря)', type:NTF, raw:lastWorkdayOfYear(y), pay:false, base:false, noShift:true });
+      add('ins' + m, 'Уведомление по страховым взносам за ' + MONTHS[m - 1], NTF, m + 1, 25);
+      add('pers' + m, 'Персонифицированные сведения о физлицах (КНД 1151162) за ' + MONTHS[m - 1], PAYR, m + 1, 25,
+        m === m3 ? { hint:'Можно не сдавать при своевременном РСВ с разделом 3' } : {});
+    });
+    add('rsv', 'РСВ (' + q + ' квартал)', PAYR, m3 + 1, 25);
+    if (q < 4) add('ndfl6', '6-НДФЛ (' + lab + ')', PAYR, m3 + 1, 25); else add('ndfl6', '6-НДФЛ (за год)', PAYR, 3, 1, {}, y + 1);
+    add('efs', 'ЕФС-1 (' + q + ' квартал)', PAYR, m3 + 1, 25);
+  }
+  if (c.staff) ms.forEach(m => {
+    add('adv' + m, 'Аванс за ' + MONTHS[m - 1], SAL, m, 20, { pay:true, sal:true });
+    add('slr' + m, 'Зарплата за ' + MONTHS[m - 1], SAL, m + 1, 5, { pay:true, sal:true });
+  });
+
+  if (ooo) {
+    const ptx = [];
+    if (c.transport) ptx.push('транспортный налог');
+    if (c.land) ptx.push('земельный налог');
+    const cad = c.property && (c.propKind === 'cad' || c.propKind === 'both');
+    const avg = c.property && (c.propKind === 'avg' || c.propKind === 'both');
+    if (y === 2026 && q === 4) {
+      const all = ptx.slice(); if (c.property) all.push('налог на имущество');
+      all.forEach((n, i) => add('pn' + i, 'Уведомление об исчисленной сумме: ' + n + ' за 2026 год', NTF, 2, 25, { pay:true, hint:'Уплата не позднее 01.03.2027' }, 2027));
+      if (avg) add('pdecl', 'Декларация по налогу на имущество организаций за 2026 год', TAX, 2, 25, { pay:true }, 2027);
+    } else if (y >= 2027) {
+      const ctl = ptx.slice(); if (cad) ctl.push('налог на имущество (кадастровая стоимость)');
+      const when = q < 4 ? [[5,28,0],[8,30,0],[11,29,0]][q - 1] : [3,28,1];
+      ctl.forEach((n, i) => add('pc' + i, 'Контроль сообщения ФНС и уплаты: ' + n + ' (' + lab + ')', TAX, when[0], when[1], { pay:true }, y + (when[2] || 0)));
       if (avg) {
-        if (q < 4) add('prop-adv', 'Уведомление ЕНП об авансе по налогу на имущество (среднегодовая стоимость)', 'Уведомление ЕНП', U, iso(y, q * 3 + 1, 25), { pay: true });
-        else add('prop-decl', 'Декларация по налогу на имущество организаций (за ' + y + ' год)', 'Декларация по налогу на имущество', N, iso(y + 1, 2, 25));
+        if (q < 4) add('pavg', 'Уведомление об авансе по налогу на имущество, среднегодовая стоимость (' + lab + ')', NTF, m3 + 1, 25, { pay:true });
+        else add('pdecl', 'Декларация по налогу на имущество организаций за ' + y + ' год', TAX, 2, 25, { pay:true }, y + 1);
       }
     }
   }
-
-  /* --- Уведомления --- */
-  if (t.usn) {
-    add('usn-n', 'Уведомление ЕНП по УСН' + (q === 4 ? ' (за ' + y + ' год)' : ' (за ' + QLABEL[q - 1] + ')'), 'Уведомление ЕНП', U,
-      q === 4 ? iso(y + 1, isOoo ? 3 : 4, 25) : iso(y, q * 3 + 1, 25), { pay: true, base: true });
-  }
-  if (t.psn) {
-    add('psn-n', 'Уведомление об уменьшении налога по ПСН', 'Уведомление об уменьшении ПСН', U, iso(y, q * 3 + 1, 20),
-      { pay: true, dueEdit: true, hint: 'Срок можно изменить прямо в таблице' });
-  }
-  if (c.employees && !t.ausn) {
-    qm.forEach(function (m) {
-      const mn = MONTHS[m - 1];
-      add('ndfl-a' + m, 'Уведомление ЕНП по НДФЛ (1–22 ' + mn + ')', 'Уведомление ЕНП', U, iso(y, m, 25));
-      if (m === 12) add('ndfl-b' + m, 'Уведомление ЕНП по НДФЛ (23–31 декабря)', 'Уведомление ЕНП', U, prevWork(iso(y, 12, 31)), { noAdj: true, hint: 'Последний рабочий день года' });
-      else add('ndfl-b' + m, 'Уведомление ЕНП по НДФЛ (23–конец ' + mn + ')', 'Уведомление ЕНП', U, iso(y, m + 1, 3));
-      add('sv-' + m, 'Уведомление ЕНП по страховым взносам (за ' + mn + ')', 'Уведомление ЕНП', U, iso(y, m + 1, 25));
-    });
-  }
-
-  /* --- Зарплатная отчетность --- */
-  if (c.employees && !t.ausn) {
-    qm.forEach(function (m, i) {
-      add('pers-' + m, 'Персонифицированные сведения о физлицах (КНД 1151162) за ' + MONTHS[m - 1], 'Персонифицированные сведения', Z, iso(y, m + 1, 25),
-        i === 2 ? { hint: 'Можно не сдавать при своевременном РСВ с разделом 3' } : {});
-    });
-    add('rsv', 'РСВ (за ' + QLABEL[q - 1] + ')', 'РСВ', Z, iso(y, q * 3 + 1, 25));
-    add('6ndfl', '6-НДФЛ (за ' + QLABEL[q - 1] + ')', '6-НДФЛ', Z, q === 4 ? iso(y + 1, 2, 25) : iso(y, q * 3 + 1, 25));
-    add('efs', 'ЕФС-1 (за ' + QLABEL[q - 1] + ')', 'ЕФС-1', Z, iso(y, q * 3 + 1, 25));
-  }
-
-  /* --- Зарплата и авансы --- */
-  if (c.employees) {
-    qm.forEach(function (m) {
-      add('adv-' + m, 'Аванс за ' + MONTHS[m - 1], 'Аванс', S, iso(y, m, 20), { sal: true });
-      add('sal-' + m, 'Зарплата за ' + MONTHS[m - 1], 'Зарплата', S, iso(y, m + 1, 5), { sal: true });
-    });
-  }
-
-  /* --- Свои формы --- */
-  (c.custom || []).forEach(function (f) {
-    if (f.pk === pk) add('x' + f.id, f.name, f.name, f.cat, f.due, { pay: !!f.pay, dueEdit: true, noAdj: true, custom: true, customId: f.id });
-  });
   return out;
 }
 
-/** Сумма строки (копейки): введённая вручную либо авто для фиксированных взносов. */
-function amountOf(d) {
-  const r = rowState(d.key);
-  if (r.amt !== undefined) return r.amt;
-  if (d.fixed) return fixedQuarter(d.p.y) || 0;
-  return 0;
+function feeFor(y) { return Number(state.cal.fees[y]) || 0; }
+function mkRow(c, p, t) {
+  const key = c.id + '|' + p.y + '|' + p.q + '|' + t.code, d = state.data[key] || {};
+  const ov = state.cal.overrides[key] || d.due; let due, moved = false, manual = false;
+  if (ov) { due = ov; manual = true; }
+  else if (t.custom || t.noShift) due = t.raw;
+  else { due = shiftDate(t.raw); moved = due !== t.raw; }
+  return Object.assign({}, t, { key, c, y:p.y, q:p.q, d, due, moved, manual, group:groupOf(t.name) });
 }
-/** Налоговая база НДС по клиенту нарастающим итогом до квартала q включительно. */
-function vatCumulative(c, y, q) {
-  let sum = 0; const used = [];
-  for (let i = 1; i <= q; i++) {
-    const r = state.rows[c.id + '|' + y + 'Q' + i + '|vat'];
-    if (r && r.base !== undefined) { sum += r.base; used.push('Q' + i); }
-  }
-  return { sum: sum, used: used };
-}
-function splitParts(total) {
-  const base = Math.floor(total / 3);
-  return [total - 2 * base, base, base]; // остаток копеек уходит в первую часть
-}
-
-/* Уточнение: нормализация сохранённого состояния (сортировка периодов делается на локальной копии). */
-function normalizeState(raw) {
-  const d = defaultState();
-  if (!raw || typeof raw !== 'object') return d;
-  ['clients', 'periods', 'holidays'].forEach(function (k) { if (Array.isArray(raw[k])) d[k] = raw[k]; });
-  ['rows', 'rowDue', 'ref', 'fixed'].forEach(function (k) { if (raw[k] && typeof raw[k] === 'object') d[k] = raw[k]; });
-  d.periods.sort(function (a, b) { return a.y - b.y || a.q - b.q; });
-  return d;
-}
-
-/* ===================== Фильтрация ===================== */
-function collect(f, forceClient) {
-  const res = [];
-  const q = norm(ui.search);
-  const pks = f.period === 'all' ? state.periods.map(pkey) : [f.period];
-  state.clients.forEach(function (c) {
-    if (forceClient && c.id !== forceClient) return;
-    if (!forceClient && f.client !== 'all' && c.id !== f.client) return;
-    if (f.sno !== 'Все СНО' && c.sno !== f.sno) return;
-    pks.forEach(function (k) {
-      const p = state.periods.find(function (x) { return pkey(x) === k; });
-      if (!p) return;
-      genRows(c, p).forEach(function (d) {
-        d.r = rowState(d.key);
-        if (f.report !== 'Все' && d.g !== f.report) return;
-        if (f.status !== 'all' && (d.r.st || 'work') !== f.status) return;
-        if (q && (norm(c.name) + ' ' + c.inn + ' ' + norm(d.name)).indexOf(q) < 0) return;
-        res.push(d);
-      });
-    });
-  });
-  return res;
-}
-function applySort(rows, dir) {
-  rows.sort(function (a, b) { return (a.due < b.due ? -1 : a.due > b.due ? 1 : 0) * (dir === 'desc' ? -1 : 1); });
+function allRows() {
+  const rows = [];
+  state.periods.forEach(p => state.clients.forEach(c => {
+    const list = genTasks(c, p.y, p.q);
+    state.custom.filter(x => x.clientId === c.id && x.y === p.y && x.q === p.q)
+      .forEach(x => list.push({ code:x.id, name:x.name, type:x.type, raw:x.raw, pay:true, base:false, custom:true, editDue:true, patent:x.patent }));
+    list.forEach(t => rows.push(mkRow(c, p, t)));
+  }));
   return rows;
 }
+function amountOf(r) {
+  if (r.d.amount !== undefined) return r.d.amount;
+  return r.fixed ? round2(feeFor(r.y) / 4) : 0;
+}
+function splitParts(amt) { const c = Math.round((Number(amt) || 0) * 100), b = Math.floor(c / 3); return [b, b, c - 2 * b].map(x => x / 100); }
+function partDue(r, i) { return shiftDate(iso(r.y, r.q * 3 + 1 + i, 28)); }
+function profitAuto(r) {
+  let sum = 0; const parts = [];
+  for (let i = 1; i <= r.q; i++) {
+    const v = (state.data[r.c.id + '|' + r.y + '|' + i + '|vat'] || {}).base;
+    if (v !== undefined && v !== '') { sum += Number(v); parts.push('Q' + i); }
+  }
+  return parts.length ? { sum:round2(sum), label:'Авто из НДС: ' + parts.join(' + ') } : null;
+}
 
-/* ===================== Таблица ===================== */
-function option(v, label, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(label) + '</option>'; }
+/* ===== Состояние интерфейса и фильтры ===== */
+const S = {
+  view:'summary', cid:null, q:'',
+  f:{ type:'Все', period:'all', sno:'all', form:'all', status:'all', bank:'all', client:'all', sort:'asc' },
+  cf:{ type:'Все', period:'all' }, ecp:{ filter:'all', sort:'asc' }, calP:'', 
+};
 
-function filterBar(scope, f, base, clientMode) {
-  const counts = { 'Все': base.length };
-  CATS.forEach(function (c) { counts[c] = base.filter(function (d) { return d.cat === c; }).length; });
-  const reports = PRESET_REPORTS.slice();
-  base.forEach(function (d) { if (reports.indexOf(d.g) < 0) reports.push(d.g); });
-  let h = '<div class="card filters" data-scope="' + scope + '"><div class="tabs">';
-  ['Все'].concat(CATS).forEach(function (c) {
-    h += '<button type="button" class="tab' + (f.cat === c ? ' on' : '') + '" data-act="tab" data-scope="' + scope + '" data-val="' + esc(c) + '">' + esc(c) + '<span class="c">' + counts[c] + '</span></button>';
+function applyFilters(rows, f, o) {
+  const q = S.q.toLowerCase().trim();
+  return rows.filter(r => {
+    if (o.client && r.c.id !== o.client) return false;
+    if (f.period !== 'all' && r.y + '-' + r.q !== f.period) return false;
+    if (o.full) {
+      if (f.client !== 'all' && r.c.id !== f.client) return false;
+      if (f.sno !== 'all' && r.c.sno !== f.sno) return false;
+      if (f.form !== 'all' && r.group !== f.form) return false;
+      const st = r.d.status || 'work';
+      if (f.status === 'notready' && st !== 'work') return false;
+      if (f.status === 'sent' && st !== 'sent') return false;
+      if (f.status === 'accepted' && st !== 'accepted') return false;
+      const L = !!r.d.bankLoaded, C = !!r.d.bankChecked;
+      if (f.bank === 'none' && L) return false;
+      if (f.bank === 'loaded' && !(L && !C)) return false;
+      if (f.bank === 'unchecked' && C) return false;
+      if (f.bank === 'checked' && !C) return false;
+    }
+    if (q && ![r.c.name, r.c.inn, r.name, r.group].join(' ').toLowerCase().includes(q)) return false;
+    return true;
   });
-  h += '</div><div class="selects">';
-  h += '<select data-flt="period" aria-label="Период">' + option('all', 'Все периоды', f.period) + state.periods.map(function (p) { return option(pkey(p), plabel(p), f.period); }).join('') + '</select>';
-  if (!clientMode) h += '<select data-flt="sno" aria-label="СНО">' + ['Все СНО'].concat(SNOS).map(function (s) { return option(s, s, f.sno); }).join('') + '</select>';
-  h += '<select data-flt="report" aria-label="Отчёт">' + option('Все', 'Все отчёты', f.report) + reports.map(function (r) { return option(r, r, f.report); }).join('') + '</select>';
-  h += '<select data-flt="status" aria-label="Статус">' + option('all', 'Все', f.status) + option('work', 'Не готово', f.status) + option('sent', 'Отправлено', f.status) + option('done', 'Принято', f.status) + '</select>';
-  if (!clientMode) h += '<select data-flt="client" aria-label="Клиент">' + option('all', 'Все клиенты', f.client) + state.clients.map(function (c) { return option(c.id, c.name, f.client); }).join('') + '</select>';
-  h += '<select data-flt="sort" aria-label="Сортировка">' + option('asc', 'Срок: сначала ранние', f.sort) + option('desc', 'Срок: сначала поздние', f.sort) + '</select>';
-  return h + '</div></div>';
 }
-
-function moneyInput(key, field, kop, placeholder) {
-  return '<div class="moneyfield"><input type="text" inputmode="decimal" class="money" data-key="' + esc(key) + '" data-field="' + field + '" value="' + fmtInput(kop) + '" placeholder="' + (placeholder || '0,00') + '" aria-label="Сумма"><span>₽</span></div>';
+const byType = (rows, t) => t === 'Все' ? rows : rows.filter(r => r.type === t);
+function sortRows(rows, dir) {
+  const k = dir === 'desc' ? -1 : 1;
+  return rows.slice().sort((a, b) => k * (a.due.localeCompare(b.due)) || a.c.name.localeCompare(b.c.name, 'ru'));
 }
+const periodLabel = p => p.q + ' квартал ' + p.y;
+const optList = (items, cur) => items.map(([v, l]) => '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(l) + '</option>').join('');
 
-function baseCell(d) {
-  const r = d.r;
-  if (!d.base) return '<span class="sub">—</span>';
-  if (d.profit) {
-    const cum = vatCumulative(d.client, d.p.y, d.p.q);
-    const src = cum.used.length ? 'Авто из НДС: ' + cum.used.join(' + ') : 'Авто из НДС: данных пока нет';
-    let h = '<div class="num" style="font-weight:600">' + fmtMoney(cum.sum) + '</div><span class="sub">' + esc(src) + '</span>';
-    h += '<div style="margin-top:6px"><span class="sub">База по декларации (факт)</span>' + moneyInput(d.key, 'fact', r.fact) + '</div>';
-    if (r.fact !== undefined) {
-      const diff = r.fact - cum.sum;
-      h += diff === 0 ? '<span class="match ok">✓ Совпадает с НДС</span>' : '<span class="match bad">Расхождение: ' + (diff > 0 ? '+' : '−') + fmtMoney(Math.abs(diff)) + '</span>';
-    }
-    return h;
-  }
-  return moneyInput(d.key, 'base', r.base);
+function filterBar(obj, f, rows, full) {
+  const base = applyFilters(rows, f, { full:full });
+  const tabs = TYPES.map(t => {
+    const n = byType(base, t).length;
+    return '<button class="tab' + (f.type === t ? ' on' : '') + '" data-act="ftype" data-fo="' + obj + '" data-v="' + esc(t) + '">' + esc(t) + '<i>' + n + '</i></button>';
+  });
+  return { base:base, tabs:tabs };
 }
-
-function payCell(d) {
-  const r = d.r;
-  if (d.sal) {
-    return '<button type="button" class="paybtn' + (r.paid ? ' on' : '') + '" data-act="paid" data-key="' + esc(d.key) + '">' + (r.paid ? 'Отправлено клиенту' : 'Не отправлено клиенту') + '</button>';
-  }
-  if (!d.pay) return '<span class="sub">—</span>';
-  const total = amountOf(d);
-  let h = moneyInput(d.key, 'amt', r.amt !== undefined ? r.amt : (d.fixed && fixedQuarter(d.p.y) ? fixedQuarter(d.p.y) : undefined));
-  if (d.fixed && r.amt === undefined && fixedQuarter(d.p.y)) h += '<span class="sub">авто: 1/4 годовой суммы</span>';
-  h += '<button type="button" class="paybtn' + (r.paid ? ' on' : '') + '" data-act="paid" data-key="' + esc(d.key) + '">' + (r.paid ? 'Платежка отправлена клиенту' : 'Платежка не отправлена') + '</button>';
-  if (d.split) {
-    h += ' <button type="button" class="paybtn" data-act="split" data-key="' + esc(d.key) + '">' + (r.split ? 'Свернуть в одну сумму' : 'Разделить на 3 части') + '</button>';
-    if (r.split) {
-      const parts = splitParts(total);
-      const sent = r.sent || [false, false, false];
-      h += '<div class="split">';
-      parts.forEach(function (amt, i) {
-        const due = nextWork(iso(d.p.y, d.p.q * 3 + 1 + i, 28));
-        h += '<div class="ln"><span>' + (i + 1) + '/3 (срок <span class="num">' + fmtDate(due) + '</span>) — <b class="num">' + fmtMoney(amt) + '</b></span>' +
-          '<button type="button" class="paybtn' + (sent[i] ? ' on' : '') + '" style="margin:0" data-act="part" data-idx="' + i + '" data-key="' + esc(d.key) + '">' + (sent[i] ? 'Отправлено клиенту' : 'Не отправлено') + '</button></div>';
-      });
-      h += '</div>';
-    }
+function selFilters(obj, f, rows, full) {
+  const sel = (k, items) => '<select data-fo="' + obj + '" data-fk="' + k + '" aria-label="' + k + '">' + optList(items, f[k]) + '</select>';
+  let h = sel('period', [['all', 'Все периоды']].concat(state.periods.map(p => [p.y + '-' + p.q, periodLabel(p)])));
+  if (full) {
+    const groups = Array.from(new Set(rows.map(r => r.group))).sort((a, b) => a.localeCompare(b, 'ru'));
+    h += sel('sno', [['all', 'Все СНО']].concat(SNOS.map(s => [s, s])));
+    h += sel('form', [['all', 'Все отчёты']].concat(groups.map(g => [g, g])));
+    h += sel('status', [['all', 'Статус: все'], ['notready', 'Не готово'], ['sent', 'Отправлено'], ['accepted', 'Принято']]);
+    h += sel('bank', [['all', 'Банк: все'], ['none', 'Не загружен'], ['loaded', 'Загружен, но не проверен'], ['unchecked', 'Не проверен'], ['checked', 'Проверен']]);
+    h += sel('client', [['all', 'Все клиенты']].concat(state.clients.map(c => [c.id, c.name])));
+    h += sel('sort', [['asc', 'Срок: по возрастанию'], ['desc', 'Срок: по убыванию']]);
   }
   return h;
 }
 
-function rowHtml(d, showClient) {
-  const r = d.r, st = r.st || 'work';
-  const overdue = st === 'work' && d.due < TODAY;
-  let h = '<tr class="' + (st === 'sent' ? 'sent' : st === 'done' ? 'done' : '') + '">';
-  h += '<td class="cl"><a data-act="open" data-id="' + esc(d.client.id) + '">' + esc(d.client.name) + '</a><span class="sub">' + esc(d.client.sno) + ' · ' + esc(d.p.q + ' кв. ' + d.p.y) + '</span></td>';
-  h += '<td><b>' + esc(d.name) + '</b>' + (d.hint ? '<span class="hint">' + esc(d.hint) + '</span>' : '') +
-    (d.custom ? ' <button type="button" class="btn sm danger" data-act="delform" data-id="' + esc(d.client.id) + '" data-fid="' + esc(d.customId) + '">Удалить</button>' : '') + '</td>';
-  h += '<td><span class="tag ' + CAT_CLASS[d.cat] + '">' + esc(d.cat) + '</span></td>';
-  h += '<td class="nowrap">';
-  if (d.dueEdit) h += '<input type="date" class="inp" data-key="' + esc(d.key) + '" data-field="due" value="' + d.due + '" aria-label="Срок">';
-  else h += '<span class="' + (overdue ? 'over' : '') + '">' + fmtDate(d.due) + '</span>';
-  h += '<span class="sub">' + DOW_NAMES[dow(d.due)] + (overdue ? ' · просрочено' : '') + '</span>';
-  if (d.moved && !d.manual) h += '<span class="tag mv" title="Исходная дата ' + fmtDate(d.raw) + ' выпадает на выходной или праздник">перенос с ' + fmtDate(d.raw).slice(0, 5) + '</span>';
-  if (d.manual) h += '<span class="tag mn">изменён вручную</span>';
-  h += '</td><td>' + baseCell(d) + '</td><td>' + payCell(d) + '</td>';
-  h += '<td><div class="seg">';
-  [['work', 'w'], ['sent', 's'], ['done', 'd']].forEach(function (s) {
-    h += '<button type="button" class="' + (st === s[0] ? 'on ' + s[1] : '') + '" data-act="status" data-val="' + s[0] + '" data-key="' + esc(d.key) + '">' + STATUS_LABEL[s[0]] + '</button>';
-  });
-  h += '</div>';
-  if (st === 'done') h += '<div style="margin-top:6px"><span class="sub">Дата принятия</span><input type="date" class="inp" data-key="' + esc(d.key) + '" data-field="acc" value="' + (r.acc || '') + '"></div>';
-  h += '</td><td class="cm"><textarea class="cmt" rows="2" data-key="' + esc(d.key) + '" data-field="cm" placeholder="Заметка по клиенту и отчёту">' + esc(r.cm || '') + '</textarea></td></tr>';
+/* ===== Рендер ===== */
+function pageHead(title, sub, btns) {
+  return '<div class="phead"><div><h1>' + esc(title) + '</h1><p>' + esc(sub) + '</p></div><div class="acts">' + (btns || '') + '</div></div>';
+}
+const mainBtns = '<button class="btn" data-act="csv">Экспорт CSV</button><button class="btn" data-act="addPeriod">Добавить период</button><button class="btn pri" data-act="addClient">+ Добавить клиента</button>';
+
+function kpis(list) {
+  const pay = list.filter(r => r.pay && !r.sal).reduce((s, r) => s + amountOf(r), 0);
+  const sent = list.filter(r => r.d.status === 'sent').length, acc = list.filter(r => r.d.status === 'accepted').length;
+  const work = list.length - sent - acc, unsentPay = list.filter(r => r.pay && !r.sal && !r.d.paySent).length;
+  const k = (cls, icon, t, v, pill) => '<div class="card kpi"><div class="kico ' + cls + '">' + ic(icon) + '</div><div><div class="t">' + t + '</div><div class="v num">' + v + '</div><span class="pill">' + pill + '</span></div></div>';
+  return '<div class="kpis">' + k('k1', 'list', 'Всего задач', list.length, 'в работе: ' + work) + k('k2', 'rub', 'К уплате по периоду', money(pay), 'платёжек не отправлено: ' + unsentPay)
+    + k('k3', 'send', 'Отправлено в ИФНС / СФР', sent, list.length ? Math.round(sent / list.length * 100) + ' % от задач' : '—') + k('k4', 'check', 'Принято / Завершено', acc, list.length ? Math.round(acc / list.length * 100) + ' % от задач' : '—') + '</div>';
+}
+
+function vSummary() {
+  const rows = allRows(), fb = filterBar('f', S.f, rows, true);
+  const list = sortRows(byType(fb.base, S.f.type), S.f.sort);
+  return pageHead('Сводка', 'Реестр всех отчётов, уведомлений и платежей по клиентам', mainBtns) + kpis(list)
+    + '<div class="filters"><div class="tabs">' + fb.tabs.join('') + '</div><div class="sel">' + selFilters('f', S.f, rows, true) + '</div></div>'
+    + '<div class="card twrap">' + table(list, true) + '</div>';
+}
+
+function table(list, showClient) {
+  if (!list.length) return '<div class="empty">Нет задач по выбранным фильтрам. Добавьте клиента или период.</div>';
+  const head = (showClient ? '<th>Клиент</th>' : '') + '<th>Отчёт / задача</th><th>Тип</th><th>Срок сдачи</th><th>Банк до</th><th>Налоговая база</th><th>Сумма налога / платёжка</th><th>Статус сдачи</th><th class="cmt">Комментарий</th>';
+  return '<table><thead><tr>' + head + '</tr></thead><tbody>' + list.map(r => rowHtml(r, showClient)).join('') + '</tbody></table>';
+}
+
+function rowHtml(r, showClient) {
+  const d = r.d, st = d.status || 'work', k = esc(r.key);
+  const fld = (f, extra) => ' data-k="' + k + '" data-f="' + f + '"' + (extra || '');
+  let due;
+  if (r.editDue) due = '<input type="date" class="num"' + fld('due') + ' value="' + esc(r.due) + '">' + (r.manual ? '<span class="tag man">изменён вручную</span>' : '<span class="tag">по умолчанию</span>');
+  else due = '<b class="num">' + fmtDate(r.due) + '</b>' + (r.moved ? '<span class="tag mv">перенесён с вых. ' + fmtDate(r.raw) + '</span>' : '') + (r.manual ? '<span class="tag man">изменён вручную</span>' : '');
+  const bank = '<div class="bank"><input type="date" class="num"' + fld('bankDate') + ' value="' + esc(d.bankDate || '') + '" aria-label="Банк до">'
+    + '<button class="btn' + (d.bankLoaded ? ' on-l' : '') + '" data-act="flag" data-k="' + k + '" data-f="bankLoaded">Загружен</button>'
+    + '<button class="btn' + (d.bankChecked ? ' on-c' : '') + '" data-act="flag" data-k="' + k + '" data-f="bankChecked">Проверен</button></div>';
+  let base = '<span class="muted">—</span>';
+  if (r.profit) {
+    const au = profitAuto(r);
+    base = au ? '<b class="num">' + money(au.sum) + '</b><small>' + au.label + '</small>' : '<span class="muted">Нет базы по НДС</span>';
+    base += '<input type="number" step="0.01" class="base num"' + fld('actual') + ' value="' + (d.actual === undefined ? '' : d.actual) + '" placeholder="Факт по прибыли">';
+    if (au && d.actual !== undefined) {
+      const diff = round2(d.actual - au.sum);
+      base += Math.abs(diff) < 0.005 ? '<span class="good">✓ Совпадает с НДС</span>' : '<span class="badx">Расхождение: ' + (diff > 0 ? '+' : '') + money(diff) + '</span>';
+    }
+  } else if (r.base) base = '<input type="number" step="0.01" class="base num"' + fld('base') + ' value="' + (d.base === undefined ? '' : d.base) + '" placeholder="0,00">';
+  let pay = '<span class="muted">—</span>';
+  if (r.pay) {
+    const amt = amountOf(r), manual = r.fixed && d.amount !== undefined;
+    pay = '<input type="number" step="0.01" class="amt num"' + fld('amount') + ' value="' + amt + '" aria-label="Сумма">';
+    if (r.fixed) pay += '<small>' + (manual ? 'правка вручную · <button class="lnk" data-act="resetAmt" data-k="' + k + '">сбросить 1/4</button>' : 'авто: 1/4 от ' + money(feeFor(r.y)) + (feeFor(r.y) ? '' : ' — задайте в «Календаре»')) + '</small>';
+    const lbl = r.sal ? ['Не отправлено клиенту', 'Отправлено клиенту'] : ['Платёжка не отправлена', 'Платёжка отправлена клиенту'];
+    if (r.vat) pay += '<button class="btn sm payb" data-act="split" data-k="' + k + '">' + (d.split ? 'Свернуть деление' : 'Разделить на 3 части') + '</button>';
+    if (r.vat && d.split) {
+      const ps = splitParts(amt), sent = d.ps || [];
+      pay += '<div class="parts">' + ps.map((v, i) => '<div class="part"><span>' + (i + 1) + '/3 (срок <b class="num">' + fmtDate(partDue(r, i)) + '</b>) <b class="num">' + money(v) + '</b></span>'
+        + '<button class="btn sm' + (sent[i] ? ' payb sent' : '') + '" data-act="partSent" data-k="' + k + '" data-i="' + i + '">' + (sent[i] ? 'Отправлено клиенту' : 'Не отправлено') + '</button></div>').join('') + '</div>';
+    } else pay += '<button class="btn sm payb' + (d.paySent ? ' sent' : '') + '" data-act="flag" data-k="' + k + '" data-f="paySent">' + lbl[d.paySent ? 1 : 0] + '</button>';
+  }
+  const sb = (v, l) => '<button class="btn' + (st === v ? ' on-' + v : '') + '" data-act="status" data-k="' + k + '" data-v="' + v + '">' + l + '</button>';
+  const status = '<div class="stbtns">' + sb('work', 'В работе') + sb('sent', 'Отправлено') + sb('accepted', 'Принято') + '</div>'
+    + (st === 'accepted' ? '<small>Дата принятия</small><input type="date" class="num"' + fld('accDate') + ' value="' + esc(d.accDate || '') + '">' : '');
+  const name = '<b>' + esc(r.name) + '</b>' + (r.hint ? '<span class="hint">' + esc(r.hint) + '</span>' : '') + (r.patent ? '<span class="hint">Укажите дату подачи, сумму патента и статус</span>' : '');
+  return '<tr class="st-' + st + '">' + (showClient ? '<td><button class="lnk" data-act="openClient" data-id="' + r.c.id + '">' + esc(r.c.name) + '</button><small>' + esc(r.c.form) + ' · ' + esc(r.c.sno) + '</small></td>' : '')
+    + '<td>' + name + '<small>' + periodLabel(r) + '</small></td><td class="type">' + esc(r.type) + '</td><td>' + due + '</td><td>' + bank + '</td><td>' + base + '</td><td>' + pay + '</td><td>' + status
+    + '</td><td class="cmt"><textarea rows="2" class="auto"' + fld('comment') + ' placeholder="Заметка">' + esc(d.comment || '') + '</textarea></td></tr>';
+}
+
+/* ----- Клиенты ----- */
+const lastEns = c => (state.ens[c.id] || []).slice().sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))[0];
+function salBadge(c) { const e = lastEns(c); return e ? '<span class="sal ' + (e.saldo > 0 ? 'pos' : e.saldo < 0 ? 'neg' : '') + ' num">ЕНС: ' + money(e.saldo) + '</span> <small style="display:inline">на ' + fmtDate(e.date) + '</small>' : '<span class="muted">ЕНС: нет замеров</span>'; }
+
+function vClients() {
+  const rows = allRows();
+  const cards = state.clients.map(c => {
+    const n = rows.filter(r => r.c.id === c.id).length;
+    return '<div class="card cl" data-act="openClient" data-id="' + c.id + '"><b>' + esc(c.name) + '</b><small>' + esc(c.form) + (c.inn ? ' · ИНН ' + esc(c.inn) : '') + '</small><span>' + esc(c.sno) + '</span><small>' + n + ' задач · ' + (c.staff ? 'есть сотрудники' : 'без сотрудников') + '</small><div>' + salBadge(c) + '</div></div>';
+  }).join('');
+  return pageHead('Клиенты', 'Карточки клиентов, режимы налогообложения и признаки', '<button class="btn pri" data-act="addClient">+ Добавить клиента</button>')
+    + (cards ? '<div class="grid">' + cards + '</div>' : '<div class="card empty">Клиентов пока нет. Нажмите «+ Добавить клиента».</div>');
+}
+
+function vClient() {
+  const c = state.clients.find(x => x.id === S.cid);
+  if (!c) { S.view = 'clients'; return vClients(); }
+  const rows = allRows().filter(r => r.c.id === c.id), f = S.cf;
+  const base = applyFilters(rows, f, { client:c.id });
+  const patentOk = c.form === 'ИП' && /ПСН/.test(c.sno);
+  const e = lastEns(c);
+  let h = '<div class="card chead"><div><button class="lnk" data-act="nav" data-v="clients">← Все клиенты</button><h2>' + esc(c.name) + '</h2><div class="muted">' + esc(c.form) + (c.inn ? ' · ИНН ' + esc(c.inn) : '') + ' · ' + esc(c.sno) + '</div>'
+    + '<div style="margin-top:6px">' + salBadge(c) + '</div>' + (c.comment ? '<p class="muted">' + esc(c.comment) + '</p>' : '') + '</div><div class="acts">'
+    + (patentOk ? '<button class="btn pri" data-act="patent">Заявление на патент</button>' : '') + '<button class="btn" data-act="addForm">+ Добавить свою форму</button><button class="btn" data-act="editClient" data-id="' + c.id + '">Редактировать</button><button class="btn danger" data-act="delClient" data-id="' + c.id + '">Удалить</button></div></div>';
+  if (c.form === 'ИП' && (c.transport || c.land || c.property)) h += '<div class="info">ИП платят транспортный, земельный налоги и налог на имущество как физлица по уведомлению ФНС — задачи по ним не создаются.</div>';
+  const tabs = TYPES.map(t => '<button class="tab' + (f.type === t ? ' on' : '') + '" data-act="ftype" data-fo="cf" data-v="' + esc(t) + '">' + esc(t) + '<i>' + byType(base, t).length + '</i></button>');
+  tabs.push('<button class="tab' + (f.type === 'ЕНС' ? ' on' : '') + '" data-act="ftype" data-fo="cf" data-v="ЕНС">ЕНС<i>' + (e ? money(e.saldo) : 'нет данных') + '</i></button>');
+  h += '<div class="filters"><div class="tabs">' + tabs.join('') + '</div><div class="sel">' + selFilters('cf', f, rows, false) + '</div></div>';
+  if (f.type === 'ЕНС') return h + ensView(c);
+  return h + '<div class="card twrap">' + table(sortRows(byType(base, f.type), 'asc'), false) + '</div>';
+}
+
+function ensView(c) {
+  const list = (state.ens[c.id] || []).slice().sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  let h = '<div class="card ensform"><div><label for="ensS">Сальдо ЕНС, ₽</label><input id="ensS" type="number" step="0.01" placeholder="-12345.67"></div>'
+    + '<div><label for="ensD">Дата снятия значения</label><input id="ensD" type="date" value="' + todayIso() + '"></div>'
+    + '<div><label for="ensC">Комментарий</label><textarea id="ensC" rows="2" placeholder="На что зарезервировано, какие списания ожидаются"></textarea></div>'
+    + '<div><button class="btn pri" data-act="ensAdd">Добавить</button></div></div>';
+  if (!list.length) return h + '<div class="card empty">Замеров пока нет.</div>';
+  h += '<div class="card twrap"><table><thead><tr><th>Дата снятия</th><th>Сальдо ЕНС</th><th>Изменение к прошлому замеру</th><th>Комментарий</th><th>Действия</th></tr></thead><tbody>'
+    + list.map((x, i) => {
+      const prev = list[i + 1], delta = prev ? round2(x.saldo - prev.saldo) : null;
+      return '<tr class="' + (x.saldo > 0 ? 'pos' : x.saldo < 0 ? 'neg' : 'zero') + '"><td class="num">' + fmtDate(x.date) + '</td><td class="num"><b>' + money(x.saldo) + '</b></td><td class="num">'
+        + (delta === null ? '—' : (delta > 0 ? '+' : '') + money(delta)) + '</td><td>' + esc(x.comment || '') + '</td><td><button class="btn sm" data-act="ensEdit" data-id="' + x.id + '">Изменить</button> <button class="btn sm danger" data-act="ensDel" data-id="' + x.id + '">Удалить</button></td></tr>';
+    }).join('') + '</tbody></table></div>';
   return h;
 }
 
-function tableHtml(rows) {
-  if (!rows.length) return '<div class="card empty">Нет строк по выбранным условиям. Добавьте клиента или измените фильтры.</div>';
-  let h = '<div class="card tablecard"><div class="tscroll"><table class="t"><thead><tr><th>Клиент</th><th>Отчет / задача</th><th>Тип</th><th>Срок сдачи</th><th>Налоговая база</th><th>Сумма налога / платежка</th><th>Статус сдачи</th><th class="cm">Комментарий</th></tr></thead><tbody>';
-  rows.forEach(function (d) { h += rowHtml(d); });
-  return h + '</tbody></table></div></div>';
+/* ----- ЭЦП ----- */
+function ecpInfo(c) {
+  if (!c.ecpDate) return { days:null, text:'Срок не указан', cls:'' };
+  const n = dayNum(c.ecpDate) - dayNum(todayIso());
+  if (n < 0) return { days:n, text:'Просрочена на ' + (-n) + ' дн.', cls:'over' };
+  if (n === 0) return { days:0, text:'Истекает сегодня', cls:'warn' };
+  return { days:n, text:'Осталось ' + n + ' дн.', cls:n <= 30 ? 'warn' : '' };
 }
-
-function kpiHtml(rows) {
-  const total = rows.length;
-  const sum = rows.reduce(function (s, d) { return s + (d.pay ? amountOf(d) : 0); }, 0);
-  const sent = rows.filter(function (d) { return d.r.st === 'sent'; }).length;
-  const done = rows.filter(function (d) { return d.r.st === 'done'; }).length;
-  const work = total - sent - done;
-  const over = rows.filter(function (d) { return (d.r.st || 'work') === 'work' && d.due < TODAY; }).length;
-  const k = function (cls, icon, label, val, pill, pcls) {
-    return '<div class="card kpi"><div class="ico ' + cls + '">' + ic(icon, 22) + '</div><div><div class="lbl">' + label + '</div><div class="val num">' + val + '</div><span class="pill ' + pcls + '">' + pill + '</span></div></div>';
-  };
-  return '<div class="kpis">' +
-    k('o', 'list', 'Всего задач', total, work + ' не готово', 'o') +
-    k('b', 'ruble', 'К уплате по периоду', fmtMoney(sum), rows.filter(function (d) { return d.pay; }).length + ' платежей', 'b') +
-    k('v', 'send', 'Отправлено в ИФНС / СФР', sent, total ? Math.round(sent * 100 / total) + '% от всех' : '0%', '') +
-    k('a', 'check', 'Принято / Завершено', done, over ? 'просрочено: ' + over : 'просрочек нет', over ? 'r' : 'g') + '</div>';
-}
-
-/** Общий блок: фильтры + KPI + таблица. scope: 'f' (сводка) или 'cf' (карточка клиента). */
-function workArea(scope, forceClient) {
-  const f = ui[scope];
-  const baseAll = collect(f, forceClient);
-  const filtered = baseAll.filter(function (d) { return f.cat === 'Все' || d.cat === f.cat; });
-  applySort(filtered, f.sort);
-  return { html: kpiHtml(filtered) + filterBar(scope, f, baseAll, !!forceClient) + tableHtml(filtered), rows: filtered };
-}
-
-/* ===================== Экраны ===================== */
-function headHtml(title, sub, extra) {
-  return '<div class="head"><div><h1>' + title + '</h1><p>' + sub + '</p></div><div class="actions">' + (extra || '') + '</div></div>';
-}
-const BTN_MAIN = '<button type="button" class="btn" data-act="csv">Экспорт CSV</button><button type="button" class="btn" data-act="addperiod">Добавить период</button><button type="button" class="btn primary" data-act="newclient">+ Добавить клиента</button>';
-
-function viewSummary() {
-  const w = workArea('f');
-  return headHtml('Сводка', 'Общий реестр отчётов, уведомлений и платежей по всем клиентам · отсортировано по сроку', BTN_MAIN) + w.html;
-}
-function clientChips(c) {
-  let h = '<span class="chip o">' + esc(c.sno) + '</span>';
-  if (c.employees) h += '<span class="chip">Сотрудники</span>';
-  if (c.transport) h += '<span class="chip">Транспорт</span>';
-  if (c.property) h += '<span class="chip">Имущество' + (c.form === 'ООО' ? ': ' + ({ cad: 'кадастр', avg: 'среднегод.', both: 'оба' }[c.propMode] || '') : '') + '</span>';
-  if (c.land) h += '<span class="chip">Земля</span>';
-  return h;
-}
-function viewClients() {
-  let h = headHtml('Клиенты', 'Карточки клиентов; состав отчётности формируется автоматически', '<button type="button" class="btn primary" data-act="newclient">+ Добавить клиента</button>');
-  if (!state.clients.length) return h + '<div class="card empty">Клиентов пока нет. Нажмите «+ Добавить клиента».</div>';
-  h += '<div class="grid">';
-  state.clients.forEach(function (c) {
-    const rows = collect({ cat: 'Все', period: ui.f.period, sno: 'Все СНО', report: 'Все', status: 'all', client: 'all' }, c.id);
-    const done = rows.filter(function (d) { return d.r.st === 'done'; }).length;
-    h += '<div class="card ccard"><h3>' + esc(c.name) + '</h3><span class="sub">' + esc(c.form) + ' · ИНН <span class="num">' + esc(c.inn) + '</span></span><div class="chips">' + clientChips(c) + '</div>' +
-      '<span class="sub">' + rows.length + ' задач, принято ' + done + '</span><div><button type="button" class="btn sm" data-act="open" data-id="' + c.id + '">Открыть карточку</button></div></div>';
+const ecpDue = () => state.clients.filter(c => { const i = ecpInfo(c); return i.days !== null && i.days <= 30; });
+function vEcp() {
+  const F = S.ecp.filter;
+  let list = state.clients.filter(c => {
+    const d = ecpInfo(c).days;
+    return F === 'all' || (F === '30' && d !== null && d >= 0 && d <= 30) || (F === 'over' && d !== null && d < 0) || (F === '90' && d !== null && d > 30 && d <= 90) || (F === 'long' && d !== null && d > 90) || (F === 'none' && d === null);
   });
-  return h + '</div>';
-}
-function viewClientDetail() {
-  const c = state.clients.find(function (x) { return x.id === ui.clientId; });
-  if (!c) { ui.view = 'clients'; return viewClients(); }
-  let act = '<button type="button" class="btn" data-act="clients">← Все клиенты</button><button type="button" class="btn" data-act="editclient" data-id="' + c.id + '">Редактировать</button>' +
-    '<button type="button" class="btn" data-act="addform" data-id="' + c.id + '">+ Добавить свою форму</button>';
-  if (c.form === 'ИП' && parseSno(c.sno).psn) act += '<button type="button" class="btn primary" data-act="patent" data-id="' + c.id + '">Заявление на патент</button>';
-  act += '<button type="button" class="btn danger" data-act="delclient" data-id="' + c.id + '">Удалить</button>';
-  let h = headHtml(esc(c.name), esc(c.form) + ' · ИНН ' + esc(c.inn) + (c.comment ? ' · ' + esc(c.comment) : ''), act);
-  h += '<div class="chips" style="margin-bottom:14px">' + clientChips(c) + '</div>';
-  if (c.form === 'ИП' && (c.transport || c.property || c.land)) {
-    h += '<div class="note">ИП платят транспортный, земельный налоги и налог на имущество как физлица по уведомлению ФНС — отдельные уведомления и декларации не создаются.</div>';
-  }
-  return h + workArea('cf', c.id).html;
-}
-function viewPeriods() {
-  let h = headHtml('Периоды', 'Поквартальные отчётные периоды. При добавлении периода строки появляются у всех клиентов', '<button type="button" class="btn primary" data-act="addperiod">Добавить период</button>');
-  h += '<div class="card panel"><div class="plist">';
-  state.periods.forEach(function (p) {
-    const n = state.clients.reduce(function (s, c) { return s + genRows(c, p).length; }, 0);
-    h += '<div class="pitem' + (ui.f.period === pkey(p) ? ' on' : '') + '"><div><b>' + plabel(p) + '</b><span class="sub">' + n + ' строк</span></div>' +
-      '<button type="button" class="btn sm" data-act="useperiod" data-pk="' + pkey(p) + '">Показать</button>' +
-      '<button type="button" class="btn sm danger" data-act="delperiod" data-pk="' + pkey(p) + '">Убрать</button></div>';
-  });
-  return h + '</div><p class="sub" style="margin-top:12px">Удаление периода скрывает строки, введённые данные сохраняются и вернутся при повторном добавлении периода.</p></div>';
+  list.sort((a, b) => { const x = a.ecpDate || '9999', y = b.ecpDate || '9999'; return S.ecp.sort === 'asc' ? x.localeCompare(y) : y.localeCompare(x); });
+  const opts = [['all', 'Все'], ['30', 'Истекают в ближайшие 30 дней'], ['over', 'Просроченные'], ['90', 'Истекают через 1–3 месяца'], ['long', 'Действуют больше 3 месяцев'], ['none', 'Без указанного срока']];
+  const body = list.map(c => { const i = ecpInfo(c); return '<tr class="' + i.cls + '"><td><b>' + esc(c.name) + '</b><small>' + esc(c.form) + (c.inn ? ' · ИНН ' + esc(c.inn) : '') + '</small></td>'
+    + '<td><input type="date" class="num" data-ecp="' + c.id + '" data-f="ecpDate" value="' + esc(c.ecpDate || '') + '"></td><td><b>' + i.text + '</b></td>'
+    + '<td class="cmt"><textarea rows="2" class="auto" data-ecp="' + c.id + '" data-f="ecpNote" placeholder="Где токен, на кого выпущена">' + esc(c.ecpNote || '') + '</textarea></td></tr>'; }).join('');
+  return pageHead('Ключи ЭЦП', 'Сроки действия электронных подписей клиентов; напоминание за 30 дней', '')
+    + '<div class="filters"><div class="tabs">' + opts.map(([v, l]) => '<button class="tab' + (F === v ? ' on' : '') + '" data-act="ecpF" data-v="' + v + '">' + l + '</button>').join('') + '</div>'
+    + '<div class="sel"><select data-ecpsort>' + optList([['asc', 'Сначала ближайшие'], ['desc', 'Сначала дальние']], S.ecp.sort) + '</select></div></div>'
+    + '<div class="card twrap">' + (list.length ? '<table><thead><tr><th>Клиент</th><th>Срок действия ЭЦП</th><th>Остаток</th><th class="cmt">Заметка</th></tr></thead><tbody>' + body + '</tbody></table>' : '<div class="empty">Нет клиентов в этой выборке.</div>') + '</div>';
 }
 
-function templateRows(p) {
-  const base = { id: '_ref', name: 'Шаблон', inn: '', comment: '', transport: true, property: true, propMode: 'both', land: true, employees: true };
-  const sets = [
-    Object.assign({}, base, { form: 'ООО', sno: 'ОСНО' }),
-    Object.assign({}, base, { form: 'ИП', sno: 'УСН 6% + ПСН', transport: false, property: false, land: false }),
-    Object.assign({}, base, { form: 'ООО', sno: 'АУСН 8%', transport: false, property: false, land: false }),
-    Object.assign({}, base, { form: 'ООО', sno: 'УСН 15% + НДС 22%', transport: false, property: false, land: false })
-  ];
-  const seen = {}, out = [];
-  sets.forEach(function (c) {
-    genRows(c, p).forEach(function (d) {
-      if (d.custom || seen[d.code]) return;
-      seen[d.code] = true; out.push(d);
-    });
-  });
-  return applySort(out, 'asc');
-}
-function viewCalendar() {
-  let h = headHtml('Календарь сроков', 'Справочник сроков, годовых взносов ИП и нерабочих дней. Новые периоды берут даты отсюда', '');
-  h += '<div class="note">Сроки рассчитаны по НК РФ с переносом на ближайший рабочий день. Файл не может сам загрузить страницу из-за CORS — сверяйте даты на <a href="https://biznesinalogi.ru" target="_blank" rel="noopener">biznesinalogi.ru</a> (раздел «Календарь») и правьте ниже.</div>';
-  const years = Object.keys(state.fixed).map(Number);
-  for (let y = 2026; y <= 2030; y++) if (years.indexOf(y) < 0) years.push(y);
-  years.sort();
-  h += '<div class="card panel"><h2>Фиксированные взносы ИП за год</h2><p>Квартальная сумма = 1/4 годовой. Ручная правка в строке таблицы сохраняется.</p><table class="simple"><thead><tr><th>Год</th><th>За год, ₽</th><th>За квартал</th></tr></thead><tbody>';
-  years.forEach(function (y) {
-    h += '<tr><td class="num">' + y + '</td><td>' + moneyInput('fixed-' + y, 'fixedyear', state.fixed[y]) + '</td><td class="num">' + (state.fixed[y] ? fmtMoney(fixedQuarter(y)) : 'не задано') + '</td></tr>';
-  });
-  h += '</tbody></table></div>';
-
-  const cp = state.periods.find(function (p) { return pkey(p) === ui.f.period; }) || state.periods[0];
-  h += '<div class="card panel"><h2>Сроки периода</h2><p>Выберите период и при необходимости измените дату — она применится ко всем клиентам.</p>' +
-    '<div class="selects" style="margin-bottom:12px"><select data-flt="period" data-scope="f" aria-label="Период">' + state.periods.map(function (p) { return option(pkey(p), plabel(p), ui.f.period); }).join('') + '</select></div>';
-  if (cp) {
-    h += '<div class="tscroll"><table class="simple"><thead><tr><th>Форма</th><th>Ключ</th><th>По правилам</th><th>Итоговый срок</th><th>Пометка</th><th></th></tr></thead><tbody>';
-    templateRows(cp).forEach(function (d) {
-      h += '<tr><td>' + esc(d.name) + '</td><td class="num sub">' + esc(d.ref) + '</td><td class="num">' + fmtDate(d.adj) + (d.moved ? '<span class="sub">перенос с ' + fmtDate(d.raw) + ' (' + DOW_NAMES[dow(d.raw)] + ')</span>' : '') + '</td>' +
-        '<td><input type="date" class="inp" data-field="refdate" data-ref="' + esc(d.ref) + '" data-adj="' + d.adj + '" value="' + (state.ref[d.ref] || d.adj) + '"></td>' +
-        '<td>' + (state.ref[d.ref] ? '<span class="tag mn">изменён вручную</span>' : d.moved ? '<span class="tag mv">перенесён с выходного</span>' : '') + '</td>' +
-        '<td>' + (state.ref[d.ref] ? '<button type="button" class="btn sm" data-act="resetref" data-ref="' + esc(d.ref) + '">Сбросить</button>' : '') + '</td></tr>';
-    });
-    h += '</tbody></table></div>';
-  }
-  h += '</div><div class="card panel"><h2>Дополнительные нерабочие дни</h2><p>Переносы выходных по постановлениям правительства. Даты ДД.ММ.ГГГГ или ГГГГ-ММ-ДД, по одной в строке.</p>' +
-    '<textarea class="big" id="holTxt">' + esc(state.holidays.join('\n')) + '</textarea><div style="margin-top:8px"><button type="button" class="btn" data-act="saveholidays">Сохранить дни</button></div></div>';
-  h += '<div class="card panel"><h2>Импорт обновлённых сроков</h2><p>JSON вида {"dates":{"2027Q2|vat":"2027-07-26"},"fixed":{"2028":64000},"holidays":["2027-05-03"]} или текст: строки «2027Q2|vat = 26.07.2027», «взносы 2028 = 64000».</p>' +
-    '<textarea class="big" id="impTxt" placeholder="Вставьте JSON или текст"></textarea><div style="margin-top:8px"><button type="button" class="btn primary" data-act="importref">Применить</button></div></div>';
-  return h;
+/* ----- Периоды ----- */
+function vPeriods() {
+  const rows = allRows();
+  const list = state.periods.slice().sort((a, b) => a.y - b.y || a.q - b.q).map(p => {
+    const n = rows.filter(r => r.y === p.y && r.q === p.q).length;
+    return '<tr><td><b>' + periodLabel(p) + '</b></td><td class="num">' + n + ' задач</td><td class="num">' + (feeFor(p.y) ? money(feeFor(p.y) / 4) + ' взносы ИП за квартал' : 'взносы ИП не заданы') + '</td><td><button class="btn sm danger" data-act="delPeriod" data-y="' + p.y + '" data-q="' + p.q + '">Удалить</button></td></tr>';
+  }).join('');
+  return pageHead('Периоды', 'Поквартальные отчётные периоды; для всех клиентов строки создаются автоматически', '<button class="btn pri" data-act="addPeriod">Добавить период</button>')
+    + '<div class="card twrap"><table><thead><tr><th>Период</th><th>Задач</th><th>Фиксированные взносы</th><th></th></tr></thead><tbody>' + list + '</tbody></table></div>';
 }
 
-/* ===================== Модальные окна ===================== */
-let modalSave = null;
-function openModal(html, onSave) {
-  document.getElementById('modal').innerHTML = html;
-  document.getElementById('overlay').classList.add('show');
-  modalSave = onSave;
-}
-function closeModal() { document.getElementById('overlay').classList.remove('show'); modalSave = null; }
-function mv(id) { const el = document.getElementById(id); return el ? el.value : ''; }
-function mc(id) { const el = document.getElementById(id); return !!(el && el.checked); }
-function modalFoot(label) { return '<div class="mfoot"><button type="button" class="btn" data-act="mclose">Отмена</button><button type="button" class="btn primary" data-act="msave">' + label + '</button></div>'; }
-function modalErr(msg) { const e = document.getElementById('merr'); if (e) e.textContent = msg; }
-
-function clientModal(c) {
-  const isNew = !c;
-  c = c || { form: 'ООО', sno: 'УСН 6%', propMode: 'cad' };
-  let h = '<h2>' + (isNew ? 'Новый клиент' : 'Карточка клиента') + '</h2><div class="fgrid">' +
-    '<div class="field full"><label for="m-name">Название организации / ИП</label><input id="m-name" value="' + esc(c.name || '') + '"></div>' +
-    '<div class="field"><label for="m-form">Форма</label><select id="m-form">' + option('ООО', 'ООО', c.form) + option('ИП', 'ИП', c.form) + '</select></div>' +
-    '<div class="field"><label for="m-inn">ИНН</label><input id="m-inn" inputmode="numeric" value="' + esc(c.inn || '') + '"></div>' +
-    '<div class="field full"><label for="m-sno">Система налогообложения</label><select id="m-sno">' + SNOS.map(function (s) { return option(s, s, c.sno); }).join('') + '</select></div>' +
-    '<div class="checks"><label><input type="checkbox" id="m-emp"' + (c.employees ? ' checked' : '') + '> Есть сотрудники</label>' +
-    '<label><input type="checkbox" id="m-tr"' + (c.transport ? ' checked' : '') + '> Наличие транспорта</label>' +
-    '<label><input type="checkbox" id="m-prop"' + (c.property ? ' checked' : '') + '> Наличие имущества</label>' +
-    '<div class="field" id="m-pm-wrap"><label for="m-pm">Для ООО: налоговая база по имуществу</label><select id="m-pm">' + option('cad', 'Кадастровая стоимость', c.propMode) + option('avg', 'Среднегодовая стоимость', c.propMode) + option('both', 'Оба варианта', c.propMode) + '</select></div>' +
-    '<label><input type="checkbox" id="m-land"' + (c.land ? ' checked' : '') + '> Наличие земли</label></div>' +
-    '<div class="field full"><label for="m-cm">Комментарий</label><textarea id="m-cm" rows="2">' + esc(c.comment || '') + '</textarea></div><div class="err" id="merr"></div></div>' + modalFoot('Сохранить');
-  openModal(h, function () {
-    const name = mv('m-name').trim(), inn = mv('m-inn').replace(/\s/g, '');
-    if (!name) return modalErr('Укажите название.');
-    if (!/^\d{10}$|^\d{12}$/.test(inn)) return modalErr('ИНН — 10 или 12 цифр.');
-    const data = { name: name, form: mv('m-form'), inn: inn, sno: mv('m-sno'), comment: mv('m-cm'), employees: mc('m-emp'), transport: mc('m-tr'), property: mc('m-prop'), propMode: mv('m-pm'), land: mc('m-land') };
-    if (isNew) state.clients.push(Object.assign({ id: uid(), custom: [] }, data));
-    else Object.assign(c, data); // строки хранятся по стабильным ключам — введённые данные не теряются
-    saveState(); closeModal(); render(); toast('Клиент сохранён');
-  });
-  const sync = function () { document.getElementById('m-pm-wrap').style.display = (mv('m-form') === 'ООО' && mc('m-prop')) ? '' : 'none'; };
-  ['m-form', 'm-prop'].forEach(function (id) { document.getElementById(id).addEventListener('change', sync); });
-  sync();
-}
-function periodModal() {
-  let h = '<h2>Добавить период</h2><div class="fgrid"><div class="field"><label for="p-q">Квартал</label><select id="p-q">' + [1, 2, 3, 4].map(function (q) { return option(String(q), q + ' квартал', '1'); }).join('') + '</select></div>' +
-    '<div class="field"><label for="p-y">Год</label><input id="p-y" type="number" min="2024" max="2040" value="2028"></div><div class="err" id="merr"></div></div>' + modalFoot('Добавить');
-  openModal(h, function () {
-    const y = parseInt(mv('p-y'), 10), q = parseInt(mv('p-q'), 10);
-    if (!(y >= 2024 && y <= 2040)) return modalErr('Год от 2024 до 2040.');
-    if (state.periods.some(function (p) { return p.y === y && p.q === q; })) return modalErr('Такой период уже есть.');
-    state.periods.push({ y: y, q: q }); sortPeriods(); ui.f.period = y + 'Q' + q;
-    saveState(); closeModal(); render(); toast('Период добавлен: ' + q + ' квартал ' + y);
-  });
-}
-function formModal(c) {
-  let h = '<h2>Своя форма</h2><div class="fgrid"><div class="field full"><label for="x-name">Название</label><input id="x-name"></div>' +
-    '<div class="field"><label for="x-cat">Тип</label><select id="x-cat">' + CATS.map(function (x) { return option(x, x, ''); }).join('') + '</select></div>' +
-    '<div class="field"><label for="x-pk">Период</label><select id="x-pk">' + state.periods.map(function (p) { return option(pkey(p), plabel(p), ui.cf.period); }).join('') + '</select></div>' +
-    '<div class="field"><label for="x-due">Срок</label><input id="x-due" type="date" value="' + TODAY + '"></div>' +
-    '<div class="checks"><label><input type="checkbox" id="x-pay"> Есть оплата (сумма и платёжка)</label></div><div class="err" id="merr"></div></div>' + modalFoot('Добавить');
-  openModal(h, function () {
-    const name = mv('x-name').trim();
-    if (!name) return modalErr('Укажите название.');
-    if (!mv('x-due')) return modalErr('Укажите срок.');
-    c.custom = c.custom || [];
-    c.custom.push({ id: uid(), name: name, cat: mv('x-cat'), pk: mv('x-pk'), due: mv('x-due'), pay: mc('x-pay') });
-    saveState(); closeModal(); render();
-  });
+/* ----- Календарь сроков ----- */
+function vCalendar() {
+  const years = Array.from(new Set(state.periods.map(p => p.y).concat(Object.keys(state.cal.fees).map(Number)))).sort();
+  if (!S.calP && state.periods.length) S.calP = state.periods[0].y + '-' + state.periods[0].q;
+  const fees = years.map(y => '<div class="fld"><label>' + y + ' год, ₽ в год</label><input type="number" step="0.01" data-fee="' + y + '" value="' + (state.cal.fees[y] || '') + '" placeholder="не задано"><small>' + (feeFor(y) ? money(feeFor(y) / 4) + ' в квартал' : '') + '</small></div>').join('');
+  const rows = allRows().filter(r => r.y + '-' + r.q === S.calP && !r.custom).sort((a, b) => a.due.localeCompare(b.due));
+  const body = rows.map(r => '<tr><td>' + esc(r.c.name) + '</td><td>' + esc(r.name) + '</td><td><input type="date" class="num" data-ov="' + esc(r.key) + '" value="' + esc(r.due) + '"></td><td class="num">' + fmtDate(r.raw) + '</td>'
+    + '<td>' + (r.manual ? '<span class="tag man">изменён вручную</span> <button class="lnk" data-act="resetDue" data-k="' + esc(r.key) + '">сбросить</button>' : r.moved ? '<span class="tag mv">перенесён с выходного</span>' : '<span class="tag">по НК РФ</span>') + '</td></tr>').join('');
+  return pageHead('Календарь сроков', 'Справочник сроков по производственному календарю РФ с переносом на рабочий день', '<a class="btn" href="https://biznesinalogi.ru/calendar" target="_blank" rel="noopener">Сверить на biznesinalogi.ru ↗</a>')
+    + '<div class="info">Страницу biznesinalogi.ru из статического файла загрузить нельзя (CORS), поэтому сроки считаются по правилам НК РФ. Сверяйте даты по ссылке и правьте вручную. Праздники и переносы по постановлениям правительства добавляйте ниже.</div>'
+    + '<div class="card sec"><h3>Годовые фиксированные взносы ИП</h3><div class="fgrid">' + fees + '</div><div class="flex" style="margin-top:10px"><input type="number" id="newFeeY" placeholder="Год, напр. 2028" style="width:160px"><button class="btn" data-act="addFeeYear">Добавить год</button></div></div>'
+    + '<div class="card sec"><h3>Дополнительные выходные и рабочие дни</h3><div class="fgrid"><div class="fld"><label>Доп. выходные (ГГГГ-ММ-ДД, по одному в строке)</label><textarea id="xh" rows="4">' + esc(state.cal.extraHolidays.join('\n')) + '</textarea></div><div class="fld"><label>Рабочие субботы/воскресенья</label><textarea id="xw" rows="4">' + esc(state.cal.extraWorkdays.join('\n')) + '</textarea></div></div><button class="btn" data-act="saveHol" style="margin-top:10px">Сохранить и пересчитать сроки</button></div>'
+    + '<div class="card sec"><h3>Вставить JSON с обновлёнными сроками</h3><textarea id="calJson" rows="4" placeholder=\'{"fees":{"2028":64000},"overrides":{"ключ_строки":"2027-05-31"},"extraHolidays":["2027-05-03"]}\'></textarea><button class="btn" data-act="applyJson" style="margin-top:10px">Применить</button></div>'
+    + '<div class="filters"><b>Сроки по клиентам</b><div class="sel"><select data-calp>' + optList(state.periods.map(p => [p.y + '-' + p.q, periodLabel(p)]), S.calP) + '</select></div></div>'
+    + '<div class="card twrap">' + (rows.length ? '<table><thead><tr><th>Клиент</th><th>Задача</th><th>Срок</th><th>По правилу</th><th>Пометка</th></tr></thead><tbody>' + body + '</tbody></table>' : '<div class="empty">Нет задач в периоде.</div>') + '</div>';
 }
 
-/* ===================== Действия ===================== */
-function toast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(function () { t.classList.remove('show'); }, 2600);
-}
-function download(name, text, type) {
-  const blob = new Blob([text], { type: type });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-}
-function exportCsv() {
-  const scope = ui.view === 'client' ? 'cf' : 'f';
-  const rows = applySort(collect(ui[scope], ui.view === 'client' ? ui.clientId : null).filter(function (d) { return ui[scope].cat === 'Все' || d.cat === ui[scope].cat; }), ui[scope].sort);
-  const cell = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
-  const lines = [['Клиент', 'ИНН', 'СНО', 'Период', 'Отчет / задача', 'Тип', 'Срок сдачи', 'Налоговая база', 'Сумма', 'Платежка отправлена', 'Статус', 'Дата принятия', 'Комментарий'].map(cell).join(';')];
-  rows.forEach(function (d) {
-    lines.push([d.client.name, d.client.inn, d.client.sno, plabel(d.p), d.name, d.cat, fmtDate(d.due), d.base ? fmtInput(d.r.base) : '', d.pay ? fmtInput(amountOf(d)) : '', d.r.paid ? 'да' : 'нет', STATUS_LABEL[d.r.st || 'work'], fmtDate(d.r.acc), d.r.cm].map(cell).join(';'));
-  });
-  download('reporting_' + TODAY + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
-}
-function exportBackup() {
-  download('reporting_backup_' + TODAY + '.json', JSON.stringify(state, null, 2), 'application/json');
-  toast('Резервная копия сохранена');
-}
-function importBackup(file) {
-  const reader = new FileReader();
-  reader.onload = function () {
-    try {
-      const data = JSON.parse(reader.result);
-      if (!data || !Array.isArray(data.clients) || !Array.isArray(data.periods)) throw new Error('В файле нет clients / periods');
-      if (!confirm('Заменить все текущие данные данными из файла?')) return;
-      state = normalizeState(data); saveState(); render(); toast('Данные восстановлены');
-    } catch (e) { alert('Не удалось импортировать файл: ' + e.message); }
-  };
-  reader.onerror = function () { alert('Не удалось прочитать файл.'); };
-  reader.readAsText(file);
-}
-function importRef(text) {
-  let n = 0;
-  text = text.trim();
-  if (!text) return 0;
-  try {
-    const j = JSON.parse(text);
-    Object.keys(j.dates || {}).forEach(function (k) { const d = parseDateInput(j.dates[k]); if (d) { state.ref[k] = d; n++; } });
-    Object.keys(j.fixed || {}).forEach(function (y) { state.fixed[y] = Math.round(Number(j.fixed[y]) * 100); n++; });
-    (j.holidays || []).forEach(function (h) { const d = parseDateInput(h); if (d && state.holidays.indexOf(d) < 0) { state.holidays.push(d); n++; } });
-    return n;
-  } catch (e) { /* не JSON — разбираем как текст */ }
-  text.split(/\r?\n/).forEach(function (line) {
-    const m = line.split('=');
-    if (m.length !== 2) return;
-    const left = m[0].trim(), right = m[1].trim();
-    const fx = left.match(/^взносы\s+(\d{4})$/i);
-    if (fx) { state.fixed[fx[1]] = parseMoney(right); n++; return; }
-    const d = parseDateInput(right);
-    if (d && /^\d{4}Q[1-4]\|/.test(left)) { state.ref[left] = d; n++; }
-  });
-  return n;
-}
-
-function onField(el) {
-  const key = el.dataset.key, field = el.dataset.field, v = el.value;
-  if (field === 'refdate') {
-    if (!v || v === el.dataset.adj) delete state.ref[el.dataset.ref]; else state.ref[el.dataset.ref] = v;
-  } else if (field === 'fixedyear') {
-    const y = key.replace('fixed-', '');
-    if (v.trim() === '') delete state.fixed[y]; else state.fixed[y] = parseMoney(v);
-  } else if (field === 'due') {
-    if (v) state.rowDue[key] = v; else delete state.rowDue[key];
-  } else if (field === 'amt' || field === 'base' || field === 'fact') {
-    const r = Object.assign({}, state.rows[key] || {});
-    if (v.trim() === '') delete r[field]; else r[field] = parseMoney(v);
-    state.rows[key] = r;
-  } else {
-    patchRow(key, (function () { const o = {}; o[field] = v; return o; })());
-  }
-  saveState();
-  if (field !== 'cm') render();
-}
-function onClick(t) {
-  const a = t.dataset.act, key = t.dataset.key;
-  switch (a) {
-    case 'tab': ui[t.dataset.scope].cat = t.dataset.val; break;
-    case 'status': patchRow(key, { st: t.dataset.val, acc: t.dataset.val === 'done' ? (rowState(key).acc || TODAY) : rowState(key).acc }); saveState(); break;
-    case 'paid': patchRow(key, { paid: !rowState(key).paid }); saveState(); break;
-    case 'split': patchRow(key, { split: !rowState(key).split }); saveState(); break;
-    case 'part': { const s = (rowState(key).sent || [false, false, false]).slice(); s[+t.dataset.idx] = !s[+t.dataset.idx]; patchRow(key, { sent: s }); saveState(); break; }
-    case 'open': ui.view = 'client'; ui.clientId = t.dataset.id; break;
-    case 'clients': ui.view = 'clients'; break;
-    case 'newclient': clientModal(null); return;
-    case 'editclient': clientModal(state.clients.find(function (c) { return c.id === t.dataset.id; })); return;
-    case 'delclient':
-      if (!confirm('Удалить клиента и все его данные по отчётности?')) return;
-      state.clients = state.clients.filter(function (c) { return c.id !== t.dataset.id; });
-      Object.keys(state.rows).forEach(function (k) { if (k.indexOf(t.dataset.id + '|') === 0) delete state.rows[k]; });
-      Object.keys(state.rowDue).forEach(function (k) { if (k.indexOf(t.dataset.id + '|') === 0) delete state.rowDue[k]; });
-      ui.view = 'clients'; saveState(); break;
-    case 'addperiod': periodModal(); return;
-    case 'useperiod': ui.f.period = t.dataset.pk; ui.cf.period = t.dataset.pk; ui.view = 'summary'; break;
-    case 'delperiod':
-      if (!confirm('Убрать период из списка? Введённые данные сохранятся.')) return;
-      state.periods = state.periods.filter(function (p) { return pkey(p) !== t.dataset.pk; });
-      ['f', 'cf'].forEach(function (s) { if (ui[s].period === t.dataset.pk) ui[s].period = 'all'; });
-      saveState(); break;
-    case 'addform': formModal(state.clients.find(function (c) { return c.id === t.dataset.id; })); return;
-    case 'delform': {
-      const c = state.clients.find(function (x) { return x.id === t.dataset.id; });
-      c.custom = (c.custom || []).filter(function (f) { return f.id !== t.dataset.fid; }); saveState(); break;
-    }
-    case 'patent': {
-      const c = state.clients.find(function (x) { return x.id === t.dataset.id; });
-      const pk = ui.cf.period !== 'all' ? ui.cf.period : pkey(state.periods[0]);
-      c.patentPeriod = pk; c.patentDue = c.patentDue || nextWork(TODAY); saveState();
-      ui.cf.period = pk; toast('Строка «Заявление на получение патента» добавлена в ' + pk.replace('Q', ' кв. ')); break;
-    }
-    case 'csv': exportCsv(); return;
-    case 'resetref': delete state.ref[t.dataset.ref]; saveState(); break;
-    case 'saveholidays': {
-      const list = [];
-      mv('holTxt').split(/\r?\n/).forEach(function (l) { const d = parseDateInput(l); if (d && list.indexOf(d) < 0) list.push(d); });
-      state.holidays = list.sort(); saveState(); toast('Нерабочих дней: ' + list.length); break;
-    }
-    case 'importref': { const n = importRef(mv('impTxt')); saveState(); toast(n ? 'Применено записей: ' + n : 'Ничего не распознано'); break; }
-    case 'mclose': closeModal(); return;
-    case 'msave': if (modalSave) modalSave(); return;
-    default: return;
-  }
-  render();
-}
-
-/* ===================== Отрисовка и запуск ===================== */
-const NAV = [['summary', 'Сводка', 'summary'], ['clients', 'Клиенты', 'users'], ['periods', 'Периоды', 'clock'], ['calendar', 'Календарь сроков', 'cal']];
-function autosize() {
-  document.querySelectorAll('textarea.cmt').forEach(function (t) { t.style.height = 'auto'; t.style.height = Math.max(54, t.scrollHeight) + 'px'; });
+/* ----- Каркас ----- */
+const NAV = [['summary', 'grid', 'Сводка'], ['clients', 'users', 'Клиенты'], ['ecp', 'key', 'Ключи ЭЦП'], ['periods', 'clock', 'Периоды'], ['calendar', 'cal', 'Календарь сроков']];
+function renderNav() {
+  const n = ecpDue().length, cur = S.view === 'client' ? 'clients' : S.view;
+  $('#nav').innerHTML = NAV.map(([v, i, l]) => '<button data-act="nav" data-v="' + v + '" class="' + (cur === v ? 'on' : '') + '">' + ic(i) + '<span>' + l + '</span>' + (v === 'ecp' && n ? '<span class="badge">' + n + '</span>' : '') + '</button>').join('');
 }
 function render() {
-  const v = ui.view;
-  document.getElementById('nav').innerHTML = NAV.map(function (n) {
-    const on = n[0] === v || (v === 'client' && n[0] === 'clients');
-    return '<button type="button" class="' + (on ? 'on' : '') + '" data-nav="' + n[0] + '">' + ic(n[2]) + n[1] + '</button>';
-  }).join('');
-  const html = v === 'summary' ? viewSummary() : v === 'clients' ? viewClients() : v === 'client' ? viewClientDetail() : v === 'periods' ? viewPeriods() : viewCalendar();
-  document.getElementById('view').innerHTML = html;
-  autosize();
+  renderNav();
+  const v = S.view;
+  $('#main').innerHTML = v === 'summary' ? vSummary() : v === 'clients' ? vClients() : v === 'ecp' ? vEcp() : v === 'periods' ? vPeriods() : v === 'calendar' ? vCalendar() : vClient();
+  $$('textarea.auto').forEach(autosize);
 }
-function init() {
-  document.getElementById('logoIc').innerHTML = ic('logo', 20);
-  document.getElementById('gsIc').innerHTML = ic('search', 17);
-  document.getElementById('today').textContent = new Date().toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
-  document.getElementById('banner').classList.toggle('show', !storageOk);
+function autosize(t) { t.style.height = 'auto'; t.style.height = Math.max(56, t.scrollHeight + 2) + 'px'; }
 
-  document.getElementById('nav').addEventListener('click', function (e) {
-    const b = e.target.closest('[data-nav]'); if (!b) return;
-    ui.view = b.dataset.nav; render(); window.scrollTo(0, 0);
-  });
-  const gs = document.getElementById('gs');
-  gs.addEventListener('input', function () { ui.search = gs.value; if (ui.view === 'clients' || ui.view === 'periods' || ui.view === 'calendar') ui.view = 'summary'; render(); });
-  document.getElementById('qs').addEventListener('click', function () { gs.focus(); });
-  document.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); gs.focus(); gs.select(); }
-    if (e.key === 'Escape') closeModal();
-  });
-  document.querySelector('[data-top="addperiod"]').addEventListener('click', periodModal);
-  document.getElementById('bkExport').addEventListener('click', exportBackup);
-  document.getElementById('bkImport').addEventListener('click', function () { document.getElementById('bkFile').click(); });
-  document.getElementById('bkFile').addEventListener('change', function (e) { if (e.target.files[0]) importBackup(e.target.files[0]); e.target.value = ''; });
-
-  const view = document.getElementById('view');
-  view.addEventListener('click', function (e) { const t = e.target.closest('[data-act]'); if (t) onClick(t); });
-  view.addEventListener('change', function (e) {
-    const el = e.target;
-    if (el.dataset.flt) {
-      const scope = el.dataset.scope || (el.closest('[data-scope]') || {}).dataset.scope || 'f';
-      ui[scope][el.dataset.flt] = el.value;
-      if (el.dataset.flt === 'period' && ui.view === 'calendar') ui.cf.period = el.value;
-      render();
-    } else if (el.dataset.field) onField(el);
-  });
-  view.addEventListener('input', function (e) {
-    if (e.target.classList.contains('cmt')) { e.target.style.height = 'auto'; e.target.style.height = Math.max(54, e.target.scrollHeight) + 'px'; }
-  });
-  document.getElementById('overlay').addEventListener('click', function (e) {
-    if (e.target.id === 'overlay') closeModal();
-    const t = e.target.closest('[data-act]'); if (t) onClick(t);
-  });
-  render();
+/* ===== Модальные окна ===== */
+function openModal(title, body, foot) {
+  const m = $('#modal');
+  m.innerHTML = '<div class="mbox" role="dialog" aria-modal="true"><h2>' + esc(title) + '</h2>' + body + '<div class="mfoot">' + (foot || '') + '<button class="btn" data-act="closeModal">Закрыть</button></div></div>';
+  m.classList.remove('hidden');
 }
-init();
+const closeModal = () => $('#modal').classList.add('hidden');
+const F = (id, label, html) => '<div class="fld"><label for="' + id + '">' + label + '</label>' + html + '</div>';
+
+function clientModal(c) {
+  c = c || { form:'ООО', sno:'УСН 6%', propKind:'cad' };
+  const chk = (id, label, on) => '<label class="chk"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '>' + label + '</label>';
+  const body = '<div class="fgrid">' + F('cName', 'Название организации / ИП', '<input id="cName" value="' + esc(c.name || '') + '">')
+    + F('cForm', 'Форма', '<select id="cForm">' + optList([['ООО', 'ООО'], ['ИП', 'ИП']], c.form) + '</select>')
+    + F('cInn', 'ИНН', '<input id="cInn" inputmode="numeric" value="' + esc(c.inn || '') + '">')
+    + F('cSno', 'Система налогообложения', '<select id="cSno">' + optList(SNOS.map(s => [s, s]), c.sno) + '</select>')
+    + F('cEcp', 'Срок действия ЭЦП', '<input id="cEcp" type="date" value="' + esc(c.ecpDate || '') + '">') + '</div>'
+    + '<div style="margin-top:8px">' + chk('cStaff', 'Есть сотрудники', c.staff) + chk('cTr', 'Наличие транспорта', c.transport) + chk('cProp', 'Наличие имущества', c.property)
+    + '<div id="kindBox" class="fld" style="margin-left:26px">' + '<select id="cKind">' + optList([['cad', 'кадастровая стоимость'], ['avg', 'среднегодовая стоимость'], ['both', 'оба варианта']], c.propKind) + '</select><small>Уточнение действует для ООО</small></div>'
+    + chk('cLand', 'Наличие земли', c.land) + '</div>' + F('cCom', 'Комментарий', '<textarea id="cCom" rows="2">' + esc(c.comment || '') + '</textarea>');
+  openModal(c.id ? 'Карточка клиента' : 'Новый клиент', body, '<button class="btn pri" data-act="saveClient" data-id="' + (c.id || '') + '">Сохранить</button>');
+  const sync = () => $('#kindBox').classList.toggle('hidden', !$('#cProp').checked);
+  $('#cProp').addEventListener('change', sync); sync();
+}
+function saveClient(id) {
+  const name = $('#cName').value.trim(); if (!name) { toast('Укажите название'); return; }
+  const data = { name:name, form:$('#cForm').value, inn:$('#cInn').value.trim(), sno:$('#cSno').value, ecpDate:$('#cEcp').value, staff:$('#cStaff').checked, transport:$('#cTr').checked,
+    property:$('#cProp').checked, propKind:$('#cKind').value, land:$('#cLand').checked, comment:$('#cCom').value.trim() };
+  if (id) Object.assign(state.clients.find(c => c.id === id), data);
+  else { data.id = uid(); data.ecpNote = ''; state.clients.push(data); }
+  save(); closeModal(); render(); toast('Клиент сохранён, состав задач пересчитан');
+}
+function periodModal() {
+  const y = new Date().getFullYear();
+  openModal('Добавить период', '<div class="fgrid">' + F('pQ', 'Квартал', '<select id="pQ">' + optList([[1, '1 квартал'], [2, '2 квартал'], [3, '3 квартал'], [4, '4 квартал']], 1) + '</select>') + F('pY', 'Год', '<input id="pY" type="number" min="2024" max="2040" value="' + (y + 1) + '">') + '</div>', '<button class="btn pri" data-act="savePeriod">Добавить</button>');
+}
+function formModal() {
+  openModal('Своя форма', '<div class="fgrid">' + F('xN', 'Название', '<input id="xN">') + F('xT', 'Тип', '<select id="xT">' + optList(TYPES.slice(1).map(t => [t, t]), TAX) + '</select>')
+    + F('xP', 'Период', '<select id="xP">' + optList(state.periods.map(p => [p.y + '-' + p.q, periodLabel(p)]), S.cf.period !== 'all' ? S.cf.period : '') + '</select>') + F('xD', 'Срок', '<input id="xD" type="date" value="' + todayIso() + '">') + '</div>', '<button class="btn pri" data-act="saveForm">Добавить</button>');
+}
+function ensModal(id) {
+  const x = (state.ens[S.cid] || []).find(e => e.id === id); if (!x) return;
+  openModal('Изменить замер', '<div class="fgrid">' + F('eS', 'Сальдо ЕНС, ₽', '<input id="eS" type="number" step="0.01" value="' + x.saldo + '">') + F('eD', 'Дата', '<input id="eD" type="date" value="' + x.date + '">') + '</div>' + F('eC', 'Комментарий', '<textarea id="eC" rows="2">' + esc(x.comment || '') + '</textarea>'), '<button class="btn pri" data-act="ensSave" data-id="' + id + '">Сохранить</button>');
+}
+function ecpReminder() {
+  const list = ecpDue(); if (!list.length || localStorage_get(LS_SNOOZE) === todayIso()) return;
+  openModal('Необходимо продлить ЭЦП', '<p class="muted">До окончания подписи осталось 30 дней и меньше:</p><table><tbody>' + list.map(c => '<tr><td><b>' + esc(c.name) + '</b></td><td class="num">' + fmtDate(c.ecpDate) + '</td><td>' + ecpInfo(c).text + '</td></tr>').join('') + '</tbody></table>',
+    '<button class="btn" data-act="snooze">Напомнить завтра</button><button class="btn pri" data-act="goEcp">Перейти в «Ключи ЭЦП»</button>');
+}
+function localStorage_get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function localStorage_set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* не критично */ } }
+
+/* ===== CSV и резервные копии ===== */
+function download(name, text, mime) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type:mime })); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportCsv() {
+  const rows = allRows(), list = S.view === 'client' ? sortRows(byType(applyFilters(rows, S.cf, { client:S.cid }), S.cf.type), 'asc') : sortRows(byType(applyFilters(rows, S.f, { full:true }), S.f.type), S.f.sort);
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const st = { work:'В работе', sent:'Отправлено', accepted:'Принято' };
+  const lines = [['Клиент','ИНН','Период','Отчёт / задача','Тип','Срок сдачи','Банк до','Загружен','Проверен','Налоговая база','Сумма','Платёжка отправлена','Статус','Дата принятия','Комментарий']].concat(list.map(r => [r.c.name, r.c.inn, periodLabel(r), r.name, r.type, fmtDate(r.due), fmtDate(r.d.bankDate), r.d.bankLoaded ? 'да' : '', r.d.bankChecked ? 'да' : '',
+    r.base ? (r.profit ? (profitAuto(r) || {}).sum : r.d.base) : '', r.pay ? amountOf(r) : '', r.d.paySent ? 'да' : '', st[r.d.status || 'work'], fmtDate(r.d.accDate), r.d.comment]));
+  download('reporting_control.csv', '\uFEFF' + lines.map(l => l.map(q).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
+}
+function importFile(file) {
+  const rd = new FileReader();
+  rd.onload = () => { try { const s = normalize(JSON.parse(rd.result)); if (!confirm('Заменить текущие данные резервной копией?')) return; state = s; save(); render(); toast('Резервная копия загружена'); } catch (e) { toast('Файл не удалось прочитать: ' + e.message); } };
+  rd.onerror = () => toast('Ошибка чтения файла'); rd.readAsText(file);
+}
+
+/* ===== Supabase ===== */
+let sb = null, sbUser = null;
+const STATUS = { local:['', 'Локально'], sync:['sync', 'Синхронизация…'], saved:['saved', 'Сохранено в облаке'], error:['error', 'Ошибка сети'] };
+function setStatus(s) { $('#sbDot').className = 'dot ' + STATUS[s][0]; $('#sbText').textContent = STATUS[s][1] + (sbUser && s !== 'local' ? '' : ''); }
+function sbCfg() { try { return JSON.parse(localStorage_get(LS_SB)) || {}; } catch (e) { return {}; } }
+function sbUrl() { const v = (sbCfg().ref || SUPABASE_URL).trim(); return /^https?:\/\//.test(v) ? v.replace(/\/+$/, '') : 'https://' + v + '.supabase.co'; }
+function sbInit() {
+  sb = null; sbUser = null; setStatus('local');
+  try {
+    if (!window.supabase || !window.supabase.createClient) return;
+    sb = window.supabase.createClient(sbUrl(), sbCfg().key || SUPABASE_KEY);
+    sb.auth.getSession().then(r => { sbUser = r.data && r.data.session ? r.data.session.user : null; if (sbUser) pullCloud(); }).catch(() => setStatus('error'));
+  } catch (e) { console.warn('Supabase недоступен', e); sb = null; setStatus('local'); }
+}
+async function pullCloud() {
+  if (!sb || !sbUser) return;
+  setStatus('sync');
+  try {
+    const r = await sb.from('reporting_state').select('payload,updated_at').eq('user_id', sbUser.id).maybeSingle();
+    if (r.error) throw r.error;
+    if (!r.data) {
+      if (state.clients.length) { setStatus('local'); openModal('В облаке пусто', '<p>Локально уже есть данные. Выгрузить их в Supabase?</p>', '<button class="btn pri" data-act="pushNow">Выгрузить в облако</button>'); }
+      else setStatus('saved');
+      return;
+    }
+    const cloudT = Date.parse(r.data.updated_at) || 0;
+    if (cloudT > (state.updatedAt || 0) + 1000) { state = normalize(r.data.payload); state.updatedAt = cloudT; save(true); render(); toast('Применены более новые данные из облака'); setStatus('saved'); }
+    else if (state.updatedAt > cloudT + 1000) await pushCloud();
+    else setStatus('saved');
+  } catch (e) { console.warn(e); setStatus('error'); toast('Облако: ' + (e.message || 'ошибка сети')); }
+}
+async function pushCloud() {
+  if (!sb || !sbUser) return;
+  try {
+    const r = await sb.from('reporting_state').upsert({ user_id:sbUser.id, payload:state, updated_at:new Date(state.updatedAt || Date.now()).toISOString() }, { onConflict:'user_id' });
+    if (r.error) throw r.error; setStatus('saved');
+  } catch (e) { console.warn(e); setStatus('error'); }
+}
+function sbModal() {
+  const cfg = sbCfg();
+  openModal('Supabase', '<p class="muted">' + (sbUser ? 'Вы вошли как ' + esc(sbUser.email) : 'Не выполнен вход. Без входа данные хранятся только локально.') + '</p><div class="fgrid">'
+    + F('sRef', 'Project Ref / URL', '<input id="sRef" value="' + esc(cfg.ref || SUPABASE_REF) + '">') + F('sKey', 'Publishable Key', '<input id="sKey" value="' + esc(cfg.key || SUPABASE_KEY) + '">')
+    + F('sMail', 'Email', '<input id="sMail" type="email" autocomplete="username">') + F('sPass', 'Пароль', '<input id="sPass" type="password" autocomplete="current-password">') + '</div>',
+    '<button class="btn" data-act="sbSave">Сохранить настройки</button><button class="btn pri" data-act="sbLogin">Войти</button><button class="btn" data-act="sbLogout">Выйти</button>');
+}
+async function sbLogin() {
+  if (!sb) { toast('Клиент Supabase недоступен (нет сети?). Работаем локально.'); return; }
+  try {
+    const r = await sb.auth.signInWithPassword({ email:$('#sMail').value.trim(), password:$('#sPass').value });
+    if (r.error) throw r.error; sbUser = r.data.user; closeModal(); toast('Вход выполнен'); await pullCloud();
+  } catch (e) { toast('Не удалось войти: ' + (e.message || e)); }
+}
+
+/* ===== События ===== */
+function setField(key, f, el) {
+  const d = state.data[key] || (state.data[key] = {});
+  if (el.type === 'number') { const n = parseFloat(el.value); if (isNaN(n)) delete d[f]; else d[f] = n; }
+  else if (el.value === '' && f !== 'comment') delete d[f]; else d[f] = el.value;
+  save();
+}
+const dat = k => state.data[k] || (state.data[k] = {});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.matches('textarea.auto')) {
+    autosize(t);
+    if (t.dataset.k) setField(t.dataset.k, t.dataset.f, t);
+    else if (t.dataset.ecp) { state.clients.find(c => c.id === t.dataset.ecp)[t.dataset.f] = t.value; save(); }
+  } else if (t.id === 'qs' || t.id === 'gs') { S.q = t.value; $('#qs').value = t.value; $('#gs').value = t.value; render(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.k && t.dataset.f && !t.matches('textarea')) { setField(t.dataset.k, t.dataset.f, t); render(); }
+  else if (t.dataset.fo && t.dataset.fk) { S[t.dataset.fo][t.dataset.fk] = t.value; render(); }
+  else if (t.dataset.ecp && !t.matches('textarea')) { state.clients.find(c => c.id === t.dataset.ecp)[t.dataset.f] = t.value; save(); render(); }
+  else if (t.dataset.ecpsort !== undefined) { S.ecp.sort = t.value; render(); }
+  else if (t.dataset.fee) { const n = parseFloat(t.value); if (isNaN(n)) delete state.cal.fees[t.dataset.fee]; else state.cal.fees[t.dataset.fee] = n; save(); render(); }
+  else if (t.dataset.ov) { state.cal.overrides[t.dataset.ov] = t.value; if (!t.value) delete state.cal.overrides[t.dataset.ov]; save(); render(); }
+  else if (t.dataset.calp !== undefined) { S.calP = t.value; render(); }
+  else if (t.id === 'imp' && t.files[0]) { importFile(t.files[0]); t.value = ''; }
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, k = b.dataset.k, d = b.dataset;
+  switch (a) {
+    case 'nav': S.view = d.v; render(); window.scrollTo(0, 0); break;
+    case 'openClient': S.view = 'client'; S.cid = d.id; S.cf = { type:'Все', period:'all' }; render(); window.scrollTo(0, 0); break;
+    case 'ftype': S[d.fo].type = d.v; render(); break;
+    case 'addClient': clientModal(); break;
+    case 'editClient': clientModal(state.clients.find(c => c.id === d.id)); break;
+    case 'saveClient': saveClient(d.id); break;
+    case 'delClient':
+      if (confirm('Удалить клиента и все его данные?')) {
+        state.clients = state.clients.filter(c => c.id !== d.id); state.custom = state.custom.filter(x => x.clientId !== d.id); delete state.ens[d.id];
+        Object.keys(state.data).forEach(x => { if (x.indexOf(d.id + '|') === 0) delete state.data[x]; });
+        save(); S.view = 'clients'; render();
+      } break;
+    case 'addPeriod': periodModal(); break;
+    case 'savePeriod': {
+      const q = +$('#pQ').value, y = +$('#pY').value;
+      if (!y || y < 2020 || y > 2100) { toast('Укажите год'); break; }
+      if (state.periods.some(p => p.q === q && p.y === y)) toast('Такой период уже есть');
+      else { state.periods.push({ y:y, q:q }); state.periods.sort((a, b) => a.y - b.y || a.q - b.q); save(); closeModal(); render(); toast('Период добавлен: строки созданы для всех клиентов'); }
+      break; }
+    case 'delPeriod': if (confirm('Удалить период? Введённые данные по нему сохранятся, но строки скроются.')) { state.periods = state.periods.filter(p => !(p.y === +d.y && p.q === +d.q)); save(); render(); } break;
+    case 'status': { const x = dat(k); x.status = d.v; if (d.v === 'accepted' && !x.accDate) x.accDate = todayIso(); save(); render(); break; }
+    case 'flag': { const x = dat(k); x[d.f] = !x[d.f]; save(); render(); break; }
+    case 'split': { const x = dat(k); x.split = !x.split; save(); render(); break; }
+    case 'partSent': { const x = dat(k); x.ps = x.ps || [false, false, false]; x.ps[+d.i] = !x.ps[+d.i]; save(); render(); break; }
+    case 'resetAmt': delete dat(k).amount; save(); render(); break;
+    case 'resetDue': delete state.cal.overrides[k]; delete dat(k).due; save(); render(); break;
+    case 'ecpF': S.ecp.filter = d.v; render(); break;
+    case 'goEcp': closeModal(); S.view = 'ecp'; S.ecp.filter = '30'; render(); break;
+    case 'snooze': localStorage_set(LS_SNOOZE, todayIso()); closeModal(); break;
+    case 'closeModal': closeModal(); break;
+    case 'addForm': formModal(); break;
+    case 'saveForm': {
+      const n = $('#xN').value.trim(); if (!n) { toast('Укажите название'); break; }
+      const [y, q] = $('#xP').value.split('-').map(Number); if (!y) { toast('Сначала добавьте период'); break; }
+      state.custom.push({ id:'x' + uid(), clientId:S.cid, y:y, q:q, name:n, type:$('#xT').value, raw:$('#xD').value || todayIso() }); save(); closeModal(); render(); break; }
+    case 'patent': {
+      const p = S.cf.period !== 'all' ? S.cf.period.split('-').map(Number) : [state.periods[0].y, state.periods[0].q];
+      state.custom.push({ id:'x' + uid(), clientId:S.cid, y:p[0], q:p[1], name:'Заявление на получение патента', type:TAX, raw:todayIso(), patent:true }); save(); render(); toast('Строка добавлена (' + p[1] + ' кв. ' + p[0] + ')'); break; }
+    case 'ensAdd': {
+      const v = $('#ensS').value; if (v === '' || isNaN(parseFloat(v))) { toast('Введите сальдо'); break; }
+      (state.ens[S.cid] = state.ens[S.cid] || []).push({ id:uid(), saldo:parseFloat(v), date:$('#ensD').value || todayIso(), comment:$('#ensC').value.trim() }); save(); render(); break; }
+    case 'ensEdit': ensModal(d.id); break;
+    case 'ensSave': { const x = state.ens[S.cid].find(e2 => e2.id === d.id); const v = parseFloat($('#eS').value); if (isNaN(v)) { toast('Введите сальдо'); break; }
+      x.saldo = v; x.date = $('#eD').value || x.date; x.comment = $('#eC').value.trim(); save(); closeModal(); render(); break; }
+    case 'ensDel': if (confirm('Удалить замер?')) { state.ens[S.cid] = state.ens[S.cid].filter(x => x.id !== d.id); save(); render(); } break;
+    case 'addFeeYear': { const y = +$('#newFeeY').value; if (y > 2000) { state.cal.fees[y] = state.cal.fees[y] || 0; save(); render(); } break; }
+    case 'saveHol': {
+      const list = id => $(id).value.split(/[\s,;]+/).filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s));
+      state.cal.extraHolidays = list('#xh'); state.cal.extraWorkdays = list('#xw'); save(); render(); toast('Сроки пересчитаны'); break; }
+    case 'applyJson': try {
+      const j = JSON.parse($('#calJson').value);
+      if (j.fees) Object.assign(state.cal.fees, j.fees); if (j.overrides) Object.assign(state.cal.overrides, j.overrides);
+      if (Array.isArray(j.extraHolidays)) state.cal.extraHolidays = j.extraHolidays; if (Array.isArray(j.extraWorkdays)) state.cal.extraWorkdays = j.extraWorkdays;
+      save(); render(); toast('Справочник обновлён'); } catch (err) { toast('Неверный JSON: ' + err.message); } break;
+    case 'csv': exportCsv(); break;
+    case 'expJson': download('reporting_control_backup_' + todayIso() + '.json', JSON.stringify(state, null, 2), 'application/json'); break;
+    case 'impJson': $('#imp').click(); break;
+    case 'sbModal': sbModal(); break;
+    case 'sbSave': {
+      const key = $('#sKey').value.trim();
+      if (/^sb_secret_/.test(key)) { toast('Секретный ключ (sb_secret_) нельзя хранить в браузере. Используйте publishable key.'); break; }
+      localStorage_set(LS_SB, JSON.stringify({ ref:$('#sRef').value.trim(), key:key })); sbInit(); toast('Настройки сохранены'); break; }
+    case 'sbLogin': sbLogin(); break;
+    case 'sbLogout': if (sb) sb.auth.signOut().finally(() => { sbUser = null; setStatus('local'); closeModal(); toast('Вы вышли'); }); break;
+    case 'pushNow': closeModal(); pushCloud(); break;
+  }
+});
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#gs').focus(); }
+  if (e.key === 'Escape') closeModal();
+});
+
+/* ===== Старт ===== */
+$('#today').textContent = new Date().toLocaleDateString('ru-RU', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+render();
+sbInit();
+ecpReminder();
 </script>
 </body>
 </html>
