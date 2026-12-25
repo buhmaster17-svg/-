@@ -199,6 +199,168 @@ const IC = {
   send:'M22 2L11 13M22 2l-7 20-4-9-9-4z',
   check:'M20 6L9 17l-5-5'
 };
+/* === Ежемесячная сверка ЛК АУСН: сверка до 7-го, уплата до 25-го === */
+const AUSN_HOLIDAYS_MMDD = new Set([
+  '01-01', '01-02', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08',
+  '02-23', '03-08', '05-01', '05-09', '06-12', '11-04'
+]);
+
+function ausnPad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function ausnShiftWorkday(year, monthIndex, day) {
+  const d = new Date(year, monthIndex, day);
+  while (true) {
+    const dow = d.getDay();
+    const mmdd = ausnPad2(d.getMonth() + 1) + '-' + ausnPad2(d.getDate());
+    if (dow === 0 || dow === 6 || AUSN_HOLIDAYS_MMDD.has(mmdd)) {
+      d.setDate(d.getDate() + 1);
+    } else {
+      break;
+    }
+  }
+  return d;
+}
+
+function ausnToIso(d) {
+  return d.getFullYear() + '-' + ausnPad2(d.getMonth() + 1) + '-' + ausnPad2(d.getDate());
+}
+
+function ausnToRu(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const p = iso.split('-');
+  return p[2] + '.' + p[1] + '.' + p[0];
+}
+/* === История смены системы налогообложения (taxHistory) === */
+function ensureTaxHistory(c) {
+  if (!c) return [];
+  if (!Array.isArray(c.taxHistory) || c.taxHistory.length === 0) {
+    c.taxHistory = [{ sno: c.sno || 'УСН 6%', fromDate: '2000-01-01' }];
+  }
+  c.taxHistory.sort((a, b) => String(a.fromDate || '').localeCompare(String(b.fromDate || '')));
+  return c.taxHistory;
+}
+
+function getSnoAtDate(c, isoDate) {
+  const hist = ensureTaxHistory(c);
+  const target = /^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || '')) ? isoDate : '9999-12-31';
+  let active = hist[0].sno;
+  for (let i = 0; i < hist.length; i++) {
+    if (hist[i].fromDate <= target) active = hist[i].sno;
+  }
+  return active;
+}
+
+function changeClientSno(clientId, newSno, fromDate) {
+  const c = (state.clients || []).find((x) => x.id === clientId);
+  if (!c || !newSno || !/^\d{4}-\d{2}-\d{2}$/.test(fromDate)) return false;
+
+  const hist = ensureTaxHistory(c);
+  const sameIdx = hist.findIndex((h) => h.fromDate === fromDate);
+  if (sameIdx >= 0) {
+    hist[sameIdx].sno = newSno;
+  } else {
+    hist.push({ sno: newSno, fromDate: fromDate });
+  }
+  hist.sort((a, b) => a.fromDate.localeCompare(b.fromDate));
+  c.sno = hist[hist.length - 1].sno;
+
+  if (typeof syncClientTasks === 'function') syncClientTasks(c);
+  if (typeof save === 'function') save();
+  if (typeof render === 'function') render();
+  return true;
+}
+
+function removeTaxHistoryItem(clientId, fromDate) {
+  const c = (state.clients || []).find((x) => x.id === clientId);
+  if (!c) return false;
+  const hist = ensureTaxHistory(c);
+  if (hist.length <= 1) return false;
+  c.taxHistory = hist.filter((h) => h.fromDate !== fromDate);
+  c.sno = c.taxHistory[c.taxHistory.length - 1].sno;
+
+  if (typeof syncClientTasks === 'function') syncClientTasks(c);
+  if (typeof save === 'function') save();
+  if (typeof render === 'function') render();
+  return true;
+}
+
+function renderTaxHistoryBox(c) {
+  const hist = ensureTaxHistory(c);
+  const rowsHtml = hist.map((h, idx) => {
+    const label = idx === 0 && h.fromDate === '2000-01-01'
+      ? 'Изначально'
+      : 'С ' + ausnToRu(h.fromDate);
+    const delBtn = hist.length > 1
+      ? `<button type="button" onclick="removeTaxHistoryItem('${c.id}','${h.fromDate}')" style="margin-left:8px;border:0;background:none;color:#DC2626;cursor:pointer;font-size:12px;">Удалить</button>`
+      : '';
+    return `<div style="font-size:13px;padding:3px 0;"><b>${label}:</b> ${h.sno}${delBtn}</div>`;
+  }).join('');
+
+  const opts = SNOS.map((s) => `<option value="${s}">${s}</option>`).join('');
+  return `
+    <div style="margin:12px 0;padding:12px 14px;background:#FFF8F3;border:1px solid #FED7AA;border-radius:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:600;font-size:13px;color:#18181B;">История систем налогообложения</div>
+          ${rowsHtml}
+        </div>
+        <button type="button" onclick="const f=document.getElementById('snoChange_${c.id}');f.style.display=f.style.display==='none'?'flex':'none';"
+          style="padding:7px 12px;border-radius:8px;border:1px solid #F97316;background:#FFF1EB;color:#EA580C;font-weight:600;font-size:13px;cursor:pointer;">
+          Изменить систему налогообложения
+        </button>
+      </div>
+      <div id="snoChange_${c.id}" style="display:flex;margin-top:10px;gap:8px;align-items:center;flex-wrap:wrap;">
+  <select id="newSno_${c.id}" style="padding:6px 10px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;">${opts}</select>
+  <input type="date" id="newSnoDate_${c.id}" value="2027-01-01" style="padding:6px 10px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;">
+  <button type="button" onclick="changeClientSno('${c.id}',document.getElementById('newSno_${c.id}').value,document.getElementById('newSnoDate_${c.id}').value)"
+    style="padding:7px 14px;border-radius:8px;border:0;background:#F97316;color:#fff;font-weight:600;font-size:13px;cursor:pointer;">
+    Сохранить переход
+  </button>
+ </div>
+    </div>`;
+}
+function isAusnRegime(sno) {
+  return String(sno || '').toUpperCase().includes('АУСН');
+}
+
+function buildAusnMonthlyTasks(client, year, quarter, periodId) {
+  if (!client || !isAusnRegime(client.sno)) return [];
+  const startMonth = (quarter - 1) * 3;
+  const rows = [];
+
+  for (let i = 0; i < 3; i++) {
+    const mIdx = startMonth + i;
+    const nextYear = mIdx === 11 ? year + 1 : year;
+    const nextMonth = mIdx === 11 ? 0 : mIdx + 1;
+
+    const checkIso = ausnToIso(ausnShiftWorkday(nextYear, nextMonth, 7));
+    const payIso = ausnToIso(ausnShiftWorkday(nextYear, nextMonth, 25));
+    const monthKey = year + '-' + ausnPad2(mIdx + 1);
+
+    rows.push({
+      id: 'ausn_' + client.id + '_' + monthKey,
+      clientId: client.id,
+      periodId: periodId,
+      type: TAX,
+      title: 'Сверка налога в ЛК АУСН за ' + MONTHS_G[mIdx] + ' ' + year,
+      monthKey: monthKey,
+      dueDate: checkIso,
+      payDueDate: payIso,
+      hasTax: true,
+      taxAmount: '',
+      paymentSent: false,
+      status: 'work',
+      acceptedDate: '',
+      bankDue: '',
+      bankLoaded: false,
+      bankChecked: false,
+      comment: ''
+    });
+  }
+  return rows;
+}
 const ic = name => '<svg viewBox="0 0 24 24"><path d="' + IC[name] + '"/></svg>';
 
 /* ===== Утилиты ===== */
@@ -273,7 +435,8 @@ const groupOf = n => n.replace(new RegExp(' за (' + MONTHS.join('|') + ')$'), 
 function genTasks(c, y, q) {
   const out = [], m3 = q * 3, ms = [m3 - 2, m3 - 1, m3];
   const add = (code, name, type, m, d, o, yy) => out.push(Object.assign({ code, name, type, raw: iso(yy || y, m, d), pay:false, base:false }, o || {}));
-  const sno = c.sno, ip = c.form === 'ИП', ooo = !ip;
+  const qEndDay = new Date(y, m3, 0).getDate();
+  const sno = getSnoAtDate(c, y + '-' + ausnPad2(m3) + '-' + ausnPad2(qEndDay)), ip = c.form === 'ИП', ooo = !ip;
   const hasVat = sno === 'ОСНО' || /НДС/.test(sno), usn = /^УСН/.test(sno), psn = /ПСН/.test(sno), ausn = /^АУСН/.test(sno);
   const lab = PL[q - 1];
 
@@ -288,11 +451,28 @@ function genTasks(c, y, q) {
     else add('usnN', 'Уведомление об исчисленных суммах по УСН (' + lab + ')', NTF, m3 + 1, 25, { pay:true, base:true });
   }
   if (ooo && q === 4) add('buh', 'Бухгалтерская отчетность (за год)', TAX, 3, 31, {}, y + 1);
-  if (ausn) add('ausn', 'Сверка налога в ЛК АУСН (' + q + ' квартал)', TAX, m3 + 1, 25, { pay:true, base:true });
-  if (ip) {
-    if (q < 4) add('fix', 'Фиксированные страховые взносы ИП (за ' + q + ' квартал)', TAX, m3 + 1, 28, { pay:true, fixed:true });
-    else add('fix', 'Фиксированные страховые взносы ИП (за 4 квартал)', TAX, 12, 28, { pay:true, fixed:true });
+  if (ausn) {
+  for (let i = 0; i < 3; i++) {
+    const mNum = (q - 1) * 3 + i + 1;
+    const nextM = mNum === 12 ? 1 : mNum + 1;
+    const nextY = mNum === 12 ? y + 1 : y;
+    const payD = ausnShiftWorkday(nextY, nextM - 1, 25);
+    const payRu = ausnToRu(ausnToIso(payD));
+    add(
+      'ausn_' + mNum,
+      'Сверка налога в ЛК АУСН за ' + MONTHS_G[mNum - 1] + ' (уплата до ' + payRu + ')',
+      TAX,
+      nextM,
+      7,
+      { pay: true, base: true },
+      nextY
+    );
   }
+}
+  if (ip && !ausn) {
+  if (q < 4) add('fix', 'Фиксированные страховые взносы ИП (за ' + q + ' квартал)', TAX, m3 + 1, 28, { pay:true, fixed:true });
+  else add('fix', 'Фиксированные страховые взносы ИП (за 4 квартал)', TAX, 12, 28, { pay:true, fixed:true });
+}
   if (psn) add('psn', 'Уведомление об уменьшении налога по ПСН (' + q + ' квартал)', NTF, m3 + 1, 20, { editDue:true });
 
   if (c.staff && !ausn) {
@@ -507,11 +687,40 @@ function salBadge(c) { const e = lastEns(c); return e ? '<span class="sal ' + (e
 
 function vClients() {
   const rows = allRows();
-  const cards = state.clients.map(c => {
+  const sorted = state.clients.slice().sort((a, b) =>
+    String(a.name || '').localeCompare(String(b.name || ''), 'ru', { sensitivity: 'base' })
+  );
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const snoCounts = {};
+  sorted.forEach(c => {
+    const curSno = typeof getSnoAtDate === 'function' ? getSnoAtDate(c, todayIso) : (c.sno || 'Без СНО');
+    snoCounts[curSno] = (snoCounts[curSno] || 0) + 1;
+  });
+
+  const orderedSnos = [
+    ...SNOS.filter(s => snoCounts[s]),
+    ...Object.keys(snoCounts).filter(s => !SNOS.includes(s))
+  ];
+
+  const statsBar = sorted.length
+    ? '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;">'
+      + '<span style="padding:6px 12px;border-radius:999px;background:#FFF1EB;border:1px solid #F97316;color:#EA580C;font-weight:600;font-size:13px;">Всего клиентов: ' + sorted.length + '</span>'
+      + orderedSnos.map(s =>
+          '<span style="padding:6px 12px;border-radius:999px;background:#FFFFFF;border:1px solid #EAECEF;color:#18181B;font-size:13px;">'
+          + esc(s) + ': <b>' + snoCounts[s] + '</b></span>'
+        ).join('')
+      + '</div>'
+    : '';
+
+  const cards = sorted.map(c => {
     const n = rows.filter(r => r.c.id === c.id).length;
-    return '<div class="card cl" data-act="openClient" data-id="' + c.id + '"><b>' + esc(c.name) + '</b><small>' + esc(c.form) + (c.inn ? ' · ИНН ' + esc(c.inn) : '') + '</small><span>' + esc(c.sno) + '</span><small>' + n + ' задач · ' + (c.staff ? 'есть сотрудники' : 'без сотрудников') + '</small><div>' + salBadge(c) + '</div></div>';
+    return '<div class="card cl" data-act="openClient" data-id="' + c.id + '"><b>' + esc(c.name) + '</b><small>' + esc(c.form) + (c.inn ? ' · ИНН ' + esc(c.inn) : '')
+      + '</small><span>' + esc(c.sno) + '</span><small>' + n + ' задач · ' + (c.staff ? 'есть сотрудники' : 'без сотрудников') + '</small><div>' + salBadge(c) + '</div></div>';
   }).join('');
+
   return pageHead('Клиенты', 'Карточки клиентов, режимы налогообложения и признаки', '<button class="btn pri" data-act="addClient">+ Добавить клиента</button>')
+    + statsBar
     + (cards ? '<div class="grid">' + cards + '</div>' : '<div class="card empty">Клиентов пока нет. Нажмите «+ Добавить клиента».</div>');
 }
 
@@ -636,7 +845,9 @@ function clientModal(c) {
     + F('cEcp', 'Срок действия ЭЦП', '<input id="cEcp" type="date" value="' + esc(c.ecpDate || '') + '">') + '</div>'
     + '<div style="margin-top:8px">' + chk('cStaff', 'Есть сотрудники', c.staff) + chk('cTr', 'Наличие транспорта', c.transport) + chk('cProp', 'Наличие имущества', c.property)
     + '<div id="kindBox" class="fld" style="margin-left:26px">' + '<select id="cKind">' + optList([['cad', 'кадастровая стоимость'], ['avg', 'среднегодовая стоимость'], ['both', 'оба варианта']], c.propKind) + '</select><small>Уточнение действует для ООО</small></div>'
-    + chk('cLand', 'Наличие земли', c.land) + '</div>' + F('cCom', 'Комментарий', '<textarea id="cCom" rows="2">' + esc(c.comment || '') + '</textarea>');
+    + chk('cLand', 'Наличие земли', c.land) + '</div>'
+    + (c.id ? renderTaxHistoryBox(c) : '')
+    + F('cCom', 'Комментарий', '<textarea id="cCom" rows="2">' + esc(c.comment || '') + '</textarea>');
   openModal(c.id ? 'Карточка клиента' : 'Новый клиент', body, '<button class="btn pri" data-act="saveClient" data-id="' + (c.id || '') + '">Сохранить</button>');
   const sync = () => $('#kindBox').classList.toggle('hidden', !$('#cProp').checked);
   $('#cProp').addEventListener('change', sync); sync();
@@ -645,9 +856,55 @@ function saveClient(id) {
   const name = $('#cName').value.trim(); if (!name) { toast('Укажите название'); return; }
   const data = { name:name, form:$('#cForm').value, inn:$('#cInn').value.trim(), sno:$('#cSno').value, ecpDate:$('#cEcp').value, staff:$('#cStaff').checked, transport:$('#cTr').checked,
     property:$('#cProp').checked, propKind:$('#cKind').value, land:$('#cLand').checked, comment:$('#cCom').value.trim() };
-  if (id) Object.assign(state.clients.find(c => c.id === id), data);
+  if (id) {
+    const target = state.clients.find(c => c.id === id);
+    Object.assign(target, data);
+    if (Array.isArray(target.taxHistory) && target.taxHistory.length) {
+      target.taxHistory.sort((a, b) => a.fromDate.localeCompare(b.fromDate));
+      target.sno = target.taxHistory[target.taxHistory.length - 1].sno;
+    }
+  }
   else { data.id = uid(); data.ecpNote = ''; state.clients.push(data); }
   save(); closeModal(); render(); toast('Клиент сохранён, состав задач пересчитан');
+}
+function changeClientSno(clientId, newSno, fromDate) {
+  const c = (state.clients || []).find((x) => x.id === clientId);
+  if (!c || !newSno || !/^\d{4}-\d{2}-\d{2}$/.test(fromDate)) return false;
+
+  const hist = ensureTaxHistory(c);
+  const sameIdx = hist.findIndex((h) => h.fromDate === fromDate);
+  if (sameIdx >= 0) {
+    hist[sameIdx].sno = newSno;
+  } else {
+    hist.push({ sno: newSno, fromDate: fromDate });
+  }
+  hist.sort((a, b) => a.fromDate.localeCompare(b.fromDate));
+  c.sno = hist[hist.length - 1].sno;
+
+  const topSno = document.getElementById('cSno');
+  if (topSno) topSno.value = c.sno;
+
+  save();
+  render();
+  clientModal(c);
+  return true;
+}
+
+function removeTaxHistoryItem(clientId, fromDate) {
+  const c = (state.clients || []).find((x) => x.id === clientId);
+  if (!c) return false;
+  const hist = ensureTaxHistory(c);
+  if (hist.length <= 1) return false;
+  c.taxHistory = hist.filter((h) => h.fromDate !== fromDate);
+  c.sno = c.taxHistory[c.taxHistory.length - 1].sno;
+
+  const topSno = document.getElementById('cSno');
+  if (topSno) topSno.value = c.sno;
+
+  save();
+  render();
+  clientModal(c);
+  return true;
 }
 function periodModal() {
   const y = new Date().getFullYear();
