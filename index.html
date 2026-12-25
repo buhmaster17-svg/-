@@ -604,7 +604,11 @@ function applyFilters(rows, f, o) {
 const byType = (rows, t) => t === 'Все' ? rows : rows.filter(r => r.type === t);
 function sortRows(rows, dir) {
   const k = dir === 'desc' ? -1 : 1;
-  return rows.slice().sort((a, b) => k * (a.due.localeCompare(b.due)) || a.c.name.localeCompare(b.c.name, 'ru'));
+  return rows.slice().sort((a, b) => {
+    const doneDiff = (a.d.status === 'accepted' ? 1 : 0) - (b.d.status === 'accepted' ? 1 : 0);
+    if (doneDiff) return doneDiff;
+    return k * (a.due.localeCompare(b.due)) || a.c.name.localeCompare(b.c.name, 'ru');
+  });
 }
 const periodLabel = p => p.q + ' квартал ' + p.y;
 const optList = (items, cur) => items.map(([v, l]) => '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(l) + '</option>').join('');
